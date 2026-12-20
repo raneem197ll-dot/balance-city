@@ -1,25 +1,27 @@
 // Concept maps v2.
 //  Big Picture : how the chapter's ideas connect (layered, colour-coded, fill the blanks).
-//  Full Map    : every note of the chapter grouped by branch. Study mode (tap to open, tick when learned)
+//  Map    : every note of the chapter grouped by branch. Study mode (tap to open, tick when learned)
 //                and Quiz mode (match each clue to its term).  Export builds a poster image.
 (()=>{
 const K=window.LK,{ic,esc,ar,fmt,shuffle,sfx,P,savep}=K
 const COL=['#ffc94a','#f08a5d','#a7c957','#e56b8a','#5fc9a8','#e0a458','#c58bd9','#e8d3a0']
 const D=window.LD,$q=(s,r=document)=>r.querySelector(s)
+const BN=[["Who needs the information?", "Trust and standards", "When to record", "Business assumptions", "The company's balance", "Your first transactions", "Linking the statements", "The reports"], ["Source documents", "Left and right (Dr / Cr)", "Journal to ledger", "Buy and operate", "More than one account", "Paying in advance", "Balances to statements"], ["When do I record?", "Paid before use", "Before and after service", "Adjusted balances", "What gets zeroed?", "Four closing entries", "End of the cycle", "Short or long term"], ["Service or merchandiser?", "The buyer", "Freight and sales", "Discount or return?", "The profit ladder", "Periodic or perpetual?", "Periodic closing", "Net or gross?"], ["Who owns it?", "Item cost", "Oldest first (FIFO)", "Newest and average", "Turnover speed", "Periodic FIFO", "Periodic LIFO"], ["Responsibility and records", "Protection and risk", "Cash and the register", "A check's journey", "Petty cash", "Bank reconciliation", "Voucher review"], ["Customer ledger", "Cards and defaults", "Loss allowance", "The customer came back", "Estimates and interest", "Sell or pledge?"], ["What goes into cost?", "Straight line", "Units and declining", "Sale or disposal", "Natural resources", "Rights", "Goodwill and leases"], ["What do we owe?", "Tax and advances", "Principal and interest", "Between two years"]]
+const bn=(ch,i)=>(BN[ch-1]||[])[i]||bn(ch,i)
 const strip=s=>String(s).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()
 P.fm=P.fm||{}
 let C=null
 
 function open(ch,tab){
  const M=D.CMAPS[ch-1],keep=C&&C.ch===ch
- C={ch,M,tab:tab||(keep?C.tab:'big'),fill:keep?C.fill:{},sel:null,focus:null,flip:keep?C.flip:{},quiz:keep?C.quiz:false,q:keep?C.q:{},sel2:null,bank:keep?C.bank:null}
+ C={ch,M,tab:tab||(keep?C.tab:'full'),fill:keep?C.fill:{},sel:null,focus:null,flip:keep?C.flip:{},quiz:keep?C.quiz:false,q:keep?C.q:{},sel2:null,bank:keep?C.bank:null}
  if(P.cmaps[ch])M.hide.forEach(h=>C.fill[h]=h)
  if(!C.bank){C.bank=shuffle(M.hide)}
  K.view={name:'cmap',ch};render()
 }
 function head(){
  const {ch}=C
- return '<div class="tabs2"><button class="'+(C.tab==='big'?'on':'')+'" onclick="LN.cm.tab(\'big\')">'+ic('graph',16)+' Big Picture</button><button class="'+(C.tab==='full'?'on':'')+'" onclick="LN.cm.tab(\'full\')">'+ic('map',16)+' Full Map</button><button class="exp" onclick="LN.cm.exp()" aria-label="تصدير الخريطة كصورة">'+ic('download',16)+'</button></div>'
+ return '<div class="tabs2"><button class="'+(C.tab==='big'?'on':'')+'" onclick="LN.cm.tab(\'big\')">'+ic('graph',16)+' Practice</button><button class="'+(C.tab==='full'?'on':'')+'" onclick="LN.cm.tab(\'full\')">'+ic('map',16)+' Map</button><button class="exp" onclick="LN.cm.exp()" aria-label="تصدير الخريطة كصورة">'+ic('download',16)+'</button></div>'
 }
 function render(){
  const body=head()+(C.tab==='big'?big():full())
@@ -43,7 +45,7 @@ function big(){
   const hid=M.hide.includes(n[0]),got=C.fill[n[0]],p=pos[n[0]],cnt=by[n[3]].length,c=COL[n[3]%COL.length]
   const st='--c:'+c+';width:calc('+(100/cnt)+'% - 8px);max-width:124px;left:'+p[0]+'%;top:'+p[1]+'%'
   if(hid&&!got)return '<button class="cn blank'+(C.sel==='slot:'+n[0]?' sel':'')+'" style="'+st+'" onclick="LN.cm.slot(\''+n[0]+'\')" aria-label="خانة فاضية"><b>?</b><small>Layer '+(n[3]+1)+'</small></button>'
-  return '<button class="cn'+(hid?' filled':'')+(cnt>=4?' tt':'')+(C.focus===n[0]?' fc':'')+'" style="'+st+'" onclick="LN.cm.node(\''+n[0]+'\')"><b dir="ltr">'+esc(n[2])+'</b><small>'+n[1]+'</small></button>'
+  return '<button class="cn'+(hid?' filled':'')+(cnt>=4?' tt':'')+(C.focus===n[0]?' fc':'')+'" style="'+st+'" onclick="LN.cm.node(\''+n[0]+'\')"><b dir="ltr">'+esc(n[2])+'</b></button>'
  }).join('')
  const bank=C.bank.filter(h=>!C.fill[h]).map(h=>{const n=M.n.find(x=>x[0]===h);return '<button class="chip'+(C.sel===h?' sel':'')+'" style="--c:'+COL[n[3]%COL.length]+'" onclick="LN.cm.chip(\''+h+'\')"><b dir="ltr">'+esc(n[2])+'</b></button>'}).join('')
  const done=!left.length
@@ -52,18 +54,18 @@ function big(){
   const n=M.n.find(x=>x[0]===C.focus),[,en,txt,rule]=K.noteOf(n[4])
   pop='<div class="npop" style="--c:'+COL[n[3]%COL.length]+'"><button class="x" onclick="LN.cm.node(null)" aria-label="إغلاق">'+ic('close',16)+'</button><b dir="ltr">'+esc(n[2])+'</b><div class="formula" dir="ltr">'+rule+'</div><p>'+txt+'</p><div class="sa"><button class="ck" onclick="LN.cm.open('+n[4]+')">'+ic('book',16)+' افتحي درسها</button></div></div>'
  }
- return '<div class="cprog"><b>'+(done?'خريطتك كاملة':K.ar(total-left.length)+' من '+K.ar(total)+' خانات')+'</b><div class="bar"><i style="width:'+((total-left.length)/total*100)+'%"></i></div></div>'+
-  '<p class="muted pad">'+(done?'اضغطي أي فكرة وتفتح لك شرحها، أو افتحي Full Map.':'اختاري المصطلح من الأسفل وبعدين الخانة اللي تناسبه.')+'</p>'+
+ return '<div class="cprog"><b>'+(done?'Practice complete':(total-left.length)+' / '+total+' filled')+'</b><div class="bar"><i style="width:'+((total-left.length)/total*100)+'%"></i></div></div>'+
+  '<p class="muted pad">'+(done?'اضغطي أي فكرة وتفتح لك شرحها، أو افتحي Map.':'اختاري المصطلح من الأسفل وبعدين الخانة اللي تناسبه.')+'</p>'+
   '<div class="cmap" style="height:'+H+'px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+edges+'</svg>'+labs+nodes+'</div>'+pop+
-  (done?'<div class="endbtns"><button class="go" onclick="LN.cm.tab(\'full\')">'+ic('map',18)+' كمّلي في Full Map</button></div>':'<div class="bank sticky">'+bank+'</div>')
+  (done?'<div class="endbtns"><button class="go" onclick="LN.cm.tab(\'full\')">'+ic('map',18)+' كمّلي في Map</button></div>':'<div class="bank sticky">'+bank+'</div>')
 }
 
-/* ---------- Full Map ---------- */
+/* ---------- Map ---------- */
 const fmDone=(ch,i)=>P.fm[ch]&&P.fm[ch][i]
 function leaves(ch,i){const a=K.branches(ch),o=[];for(let n=a[i];n<=K.branchEnd(ch,i);n++)o.push(n);return o}
 function full(){
  const {ch}=C,a=K.branches(ch),total=K.chNotes(ch).length,got=K.chNotes(ch).filter(n=>P.sum[n]).length,qd=a.filter((_,i)=>fmDone(ch,i)).length
- let h='<div class="froot"><div><small>CHAPTER '+ch+'</small><b dir="ltr">'+esc(chapters[ch-1])+'</b></div><div class="fst"><span>'+K.ar(got)+'/'+K.ar(total)+'<small>تعلّمتيها</small></span><span>'+K.ar(qd)+'/'+K.ar(a.length)+'<small>فروع بالاختبار</small></span></div></div>'+
+ let h='<div class="froot"><div><small>CHAPTER '+ch+'</small><b dir="ltr">'+esc(chapters[ch-1])+'</b></div><div class="fst"><span>'+got+'/'+total+'<small>learned</small></span><span>'+qd+'/'+a.length+'<small>branches quizzed</small></span></div></div>'+
  '<div class="mode"><button class="'+(!C.quiz?'on':'')+'" onclick="LN.cm.mode(false)">'+ic('book',16)+' Study</button><button class="'+(C.quiz?'on':'')+'" onclick="LN.cm.mode(true)">'+ic('flask',16)+' Quiz</button></div>'
  h+=a.map((_,i)=>{
   const c=COL[i%COL.length],ls=leaves(ch,i),dn=ls.filter(n=>P.sum[n]).length,solved=ls.every(n=>C.q[n]||fmDone(ch,i))
@@ -75,10 +77,10 @@ function full(){
     return '<div class="lf ok"><b dir="ltr">'+esc(en)+'</b><div class="formula" dir="ltr">'+rule+'</div></div>'
    }
    if(open)return '<article class="lf open'+(ok?' learned':'')+'"><button class="lfx" onclick="LN.cm.flip('+n+')" aria-label="إغلاق">'+ic('close',14)+'</button><b dir="ltr">'+esc(en)+'</b><div class="formula" dir="ltr">'+rule+'</div><p>'+txt+'</p><div class="sa"><button class="ck'+(ok?' on':'')+'" onclick="LN.cm.learn('+n+')">'+ic('check',16)+' '+(ok?'فهمتها':'فهمتها؟')+'</button></div></article>'
-   return '<button class="lf'+(ok?' learned':'')+'" onclick="LN.cm.flip('+n+')"><b dir="ltr">'+esc(en)+'</b><small>ص '+K.ar(n)+'</small>'+(ok?'<i class="tick">'+ic('check',13)+'</i>':'')+'</button>'
+   return '<button class="lf'+(ok?' learned':'')+'" onclick="LN.cm.flip('+n+')"><b dir="ltr">'+esc(en)+'</b><small dir="ltr">p.'+n+'</small>'+(ok?'<i class="tick">'+ic('check',13)+'</i>':'')+'</button>'
   }).join('')
   const bank=C.quiz&&!solved?'<div class="fbank">'+shuffleKey(ch,i,ls).filter(t=>!ls.some(n=>C.q[n]&&K.noteOf(n)[1]===t&&false)).map(t=>'<button class="chip'+(C.sel2===t?' sel':'')+(usedTitle(ls,t)?' used':'')+'" style="--c:'+c+'" '+(usedTitle(ls,t)?'disabled':'')+' onclick="LN.cm.pick(\''+esc(t).replace(/'/g,'&#39;')+'\')"><b dir="ltr">'+esc(t)+'</b></button>').join('')+'</div>':''
-  return '<section class="fb'+(solved&&C.quiz?' fin':'')+'" style="--c:'+c+'"><header class="fh"><b class="fn">'+K.ar(i+1)+'</b><div><strong>'+branchNames[ch-1][i]+'</strong><small>'+K.ar(dn)+' من '+K.ar(ls.length)+' تعلّمتيها'+(fmDone(ch,i)?' · اختبار كامل':'')+'</small></div><button class="fgo" onclick="LN.lesson('+ch+','+i+')" aria-label="افتحي الدرس">'+ic('next',16)+'</button></header><div class="fl">'+cards+'</div>'+bank+'</section>'
+  return '<section class="fb'+(solved&&C.quiz?' fin':'')+'" style="--c:'+c+'"><header class="fh"><b class="fn">'+K.ar(i+1)+'</b><div><strong>'+bn(ch,i)+'</strong><small>'+dn+' / '+ls.length+' learned'+(fmDone(ch,i)?' · quiz done':'')+'</small></div><button class="fgo" onclick="LN.lesson('+ch+','+i+')" aria-label="افتحي الدرس">'+ic('next',16)+'</button></header><div class="fl">'+cards+'</div>'+bank+'</section>'
  }).join('')
  h+='<div class="endbtns"><button class="go" onclick="LN.cm.exp()">'+ic('download',18)+' صدّري الخريطة كصورة</button></div>'
  return h
@@ -117,7 +119,7 @@ const H={
    const a=K.branches(C.ch),i=Math.max(0,a.findLastIndex(x=>x<=n)),ls=leaves(C.ch,i)
    if(ls.every(x=>C.q[x])){
     P.fm[C.ch]=P.fm[C.ch]||{};P.fm[C.ch][i]=1;savep()
-    setTimeout(()=>{sfx('good');K.confetti(90,1);K.banner('خلص الفرع',branchNames[C.ch-1][i])},60)
+    setTimeout(()=>{sfx('good');K.confetti(90,1);K.banner('خلص الفرع',bn(C.ch,i))},60)
     if(a.every((_,j)=>fmDone(C.ch,j)))setTimeout(()=>{K.chime(true);K.confetti(180,1.3);K.banner('الفصل كله عندك','صدّريها صورة')},900)
    }
   }else{sfx('bad');K.banner('لا مو هذا، شوفي المعادلة','')}
@@ -157,7 +159,7 @@ function exportPoster(ch){
   x.fillStyle='rgba(30,14,10,.55)';rr(x,pad,y,W-pad*2,b.h,28);x.fill()
   x.fillStyle=c;rr(x,pad,y,14,b.h,7);x.fill()
   x.fillStyle=c;x.beginPath();x.arc(pad+70,y+56,30,0,7);x.fill();x.fillStyle='#2a1913';x.font='800 32px Arial,sans-serif';x.textAlign='center';x.fillText(String(i+1),pad+70,y+67)
-  x.textAlign='right';x.direction='rtl';x.fillStyle='#fbefd6';x.font='700 38px Arial,sans-serif';x.fillText(branchNames[ch-1][i],W-pad-34,y+68)
+  x.textAlign='right';x.direction='rtl';x.fillStyle='#fbefd6';x.font='700 38px Arial,sans-serif';x.fillText(bn(ch,i),W-pad-34,y+68)
   x.textAlign='left';x.direction='ltr'
   let yy=y+112
   b.rows.forEach(r=>{
@@ -178,6 +180,7 @@ function exportPoster(ch){
 }
 
 window.LN.cm=H
+window.LN.summary=(ch)=>open(ch||1,'full')
 window.LN.cmap=open
 window.CMAP={open,exportPoster}
 })()

@@ -2,10 +2,10 @@ const $=id=>document.getElementById(id),modal=$('modal'),reader=$('reader'),pape
 const icons={jump:'M12 20V4m-7 7 7-7 7 7M5 20h14',focus:'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0',ledger:'M5 3h15v18H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1M8 3v18m3-13h6m-6 5h4',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',help:'M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3v.1M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0',audio:'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14',mute:'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6',go:'M21 3 3 10l8 3 3 8z',user:'M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21a8 8 0 0 1 16 0',cash:'M2 5h20v14H2zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 12h.1m13.8 0h.1',star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'}
 function icon(n){return '<svg viewBox="0 0 24 24" fill="'+(n==='star'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[n]+'"/></svg>'}
 document.querySelectorAll('[data-icon]').forEach(b=>b.innerHTML=icon(b.dataset.icon)+b.innerHTML)
-const key='balance-city-walk-v3',fresh=()=>({idx:0,name:'إمبراطور',xp:0,outfit:'#dc3e73',journal:[],boxes:0,mistakes:[],sound:true,delivery:false,spot:null,shifts:0})
+const key='balance-city-walk-v3',fresh=()=>({idx:0,name:'إمبراطورة',xp:0,outfit:'#dc3e73',journal:[],boxes:0,mistakes:[],sound:true,delivery:false,spot:null,shifts:0})
 let state=fresh()
 try{let s=JSON.parse(localStorage.getItem(key));if(s&&Array.isArray(s.journal)&&s.idx>=0&&s.idx<=steps.length)state={...fresh(),...s}}catch{}
-if(state.name==='رنيم')state.name='إمبراطور'
+if(state.name==='رنيم'||state.name==='إمبراطور')state.name='إمبراطورة'
 if(state.spot)Object.assign(hero,state.spot)
 setCast()
 const save=()=>{state.spot=trialStart?{x:trialStart.x,z:trialStart.z,a:trialStart.a}:origin?{x:origin.x,z:origin.z,a:origin.a}:{x:hero.x,z:hero.z,a:hero.a};try{localStorage.setItem(key,JSON.stringify(state))}catch{}}

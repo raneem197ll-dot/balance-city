@@ -3,7 +3,7 @@
 (()=>{
 const $$=id=>document.getElementById(id)
 const strip=s=>String(s).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()
-const on=()=>(typeof state!=='undefined'?state.sound!==false:true)&&localStorage['bc-voices']!=='off'
+const on=()=>(typeof state!=="undefined"?state.sound!==false:true)
 let voice=null
 function pick(){
  if(!window.speechSynthesis)return null
@@ -19,14 +19,8 @@ function profile(name){
  const h=[...name].reduce((a,c)=>a+c.charCodeAt(0),0)
  return FEMALE.test(name)?{pitch:1.3+(h%4)*.07,rate:.98+(h%3)*.03}:{pitch:.8+(h%5)*.08,rate:.92+(h%4)*.04}
 }
-function say(text,name,vol=1){
- if(!on()||!window.speechSynthesis)return
- voice=voice||pick();if(!voice)return
- const t=strip(text);if(!t)return
- const u=new SpeechSynthesisUtterance(t),p=profile(name||'');u.voice=voice;u.lang=voice.lang;u.pitch=p.pitch;u.rate=p.rate;u.volume=vol
- speechSynthesis.speak(u)
-}
-function hush(){try{speechSynthesis.cancel()}catch{}}
+function say(){}
+function hush(){}
 window.CHAR={say,hush}
 
 /* ----- speaker button + auto read for the story scenes ----- */
@@ -36,9 +30,6 @@ if(_rs)window.refreshScene=function(){
  try{
   const c=conversation,name=actorInfo(c.speaker).name,box=$$('conversation')
   hush();say(voiceLine,name)
-  const b=document.createElement('button');b.className='voiceBtn';b.type='button';b.setAttribute('aria-label','اسمعي الكلام');b.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg>'
-  b.onclick=()=>{hush();say(voiceLine,name)}
-  box.appendChild(b)
  }catch(e){}
 }
 const _end=window.endScene
@@ -52,18 +43,12 @@ if(sami)new MutationObserver(()=>{
  clearTimeout(lastSami.t);setTimeout(()=>{lastSami=''},9000)
 }).observe(sami,{childList:true,characterData:true,subtree:true})
 
-/* ----- voice toggle in the corner ----- */
-const tg=document.createElement('button');tg.id='voiceTg';tg.type='button'
-const paint=()=>{const o=localStorage['bc-voices']!=='off';tg.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4z"/>'+(o?'<path d="M15.5 8.5a5 5 0 010 7"/>':'<path d="M22 9l-6 6M16 9l6 6"/>')+'</svg>';tg.setAttribute('aria-label',o?'إيقاف أصوات الشخصيات':'تشغيل أصوات الشخصيات');tg.title=o?'أصوات الشخصيات: شغّالة':'أصوات الشخصيات: مطفية'}
-tg.onclick=()=>{localStorage['bc-voices']=localStorage['bc-voices']==='off'?'on':'off';hush();paint();if(localStorage['bc-voices']!=='off')say('رجعت أسمعك يا إمبراطور','سامي')}
-paint();document.body.appendChild(tg)
-
 /* ----- street chatter: neighbours talk to each other ----- */
 const LINES=[
  ['وش أخبارك اليوم؟','الحمد لله، الحساب متوازن!'],['شفت الفاتورة الجديدة؟','إي والله، الخصم 2/10 ما يتفوّت.'],
  ['القهوة علي اليوم','لا لا، سجّلها على الحساب.'],['تأخرت الشحنة','قلت لك ركّزوا على الـFOB.'],
  ['كم رصيد الصندوق؟','مئتين بالضبط، ما نقص ريال.'],['الإيجار مدفوع مقدّم؟','إي، وينزل شهر بشهر.'],
- ['الأسبوع الجاي الجرد','يا ساتر، جهّز الأرقام من الحين.'],['سمعت عن الإمبراطور؟','يقولون قيوده ما تغلط أبد.'],
+ ['الأسبوع الجاي الجرد','يا ساتر، جهّز الأرقام من الحين.'],['سمعت عن الإمبراطورة؟','يقولون قيوده ما تغلط أبد.'],
  ['وين الدفتر حقي؟','عند سامي، يراجع الميزان.'],['عندك فكّة؟','ما عندي، بس عندي شيك تحت التحصيل.']
 ]
 let tagEl=document.createElement('div');tagEl.id='chat';tagEl.hidden=true;document.body.appendChild(tagEl)
@@ -98,14 +83,6 @@ function startAmbience(){
  if(ac||!on())return
  try{
   ac=new (window.AudioContext||window.webkitAudioContext)()
-  const len=ac.sampleRate*2,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);let l=0
-  for(let i=0;i<len;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}
-  const src=ac.createBufferSource();src.buffer=buf;src.loop=true
-  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=520
-  const g=ac.createGain();g.gain.value=.05
-  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.12;lg.gain.value=.025;lfo.connect(lg);lg.connect(g.gain);lfo.start()
-  src.connect(lp);lp.connect(g);g.connect(ac.destination);src.start()
-  amb=g
   const bird=()=>{
    if(ac&&on()&&!document.hidden){
     const t=ac.currentTime,n=2+(Math.random()*3|0)
@@ -122,12 +99,25 @@ function startAmbience(){
 addEventListener('pointerdown',()=>{startAmbience();if(ac&&ac.state==='suspended')ac.resume()},{once:false,passive:true})
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()})
 
+let cur=null
+function speakClip(name,host){
+ try{if(cur){cur.pause();cur=null}
+  if(!on())return
+  const a=new Audio('audio/'+name+'.mp3');cur=a
+  const old=host.querySelector('.sami');if(old)old.remove()
+  const d=document.createElement('div');d.className='sami talking'
+  d.innerHTML=(typeof portrait==='function'?'<span class="pt">'+portrait(-2,54)+'</span>':'')+'<span class="bars"><i></i><i></i><i></i><i></i><i></i></span><b>سامي</b>'
+  host.insertBefore(d,host.firstChild.nextSibling||null)
+  a.onended=()=>d.classList.remove('talking');a.play().catch(()=>d.classList.remove('talking'))
+  host.addEventListener('close',()=>{try{a.pause()}catch{}},{once:true})
+ }catch{}
+}
 /* ----- invoice viewer: lifts off the table and follows the pointer ----- */
 const _zd=window.zoomDocument
 if(_zd)window.zoomDocument=function(){
  const r=_zd.apply(this,arguments),v=$$('docview')
  try{
-  window.LN&&LN.sfx&&LN.sfx('whoosh')
+  window.LN&&LN.sfx&&LN.sfx('whoosh');speakClip('invoice',v)
   const bill=v.querySelector('.bill');if(bill){bill.classList.add('lift');if(!v.querySelector('.stampHint')){const s=document.createElement('div');s.className='stampHint';s.textContent='ORIGINAL';bill.appendChild(s)}}
   if(!v.dataset.tilt){v.dataset.tilt=1
    v.addEventListener('pointermove',e=>{const b=v.querySelector('.bill');if(!b)return;const R=b.getBoundingClientRect(),x=(e.clientX-R.left)/R.width-.5,y=(e.clientY-R.top)/R.height-.5
@@ -143,7 +133,7 @@ const CHRON=[
  ['Balance City','كانت المدينة تمشي على ميزان واحد، وفي ليلة وحدة انطفت تسع فوانيس وانخبصت الدفاتر.'],
  ['سامي','أنا سامي، حارس الدفاتر. المدينة ما ترجع تتوازن إلا إذا فهمتي حساباتها فصل ورا فصل.'],
  ['تسع جزر','كل جزيرة فيها فصل من ACCT203. تكملين دروسها وتحلين خريطة المفاهيم وتجرّبين مختبر الأرقام، وينوّر فانوسها.'],
- ['الإمبراطور','لما تنوّر الفوانيس التسعة، تنرجع المدينة كلها لك يا إمبراطور. يلا نبدأ؟']
+ ['الإمبراطورة','لما تنوّر الفوانيس التسعة، تنرجع المدينة كلها لك يا إمبراطورة. يلا نبدأ؟']
 ]
 function chronicle(){
  if(localStorage['bc-chron'])return
@@ -156,4 +146,18 @@ function chronicle(){
 }
 addEventListener('load',()=>setTimeout(chronicle,900))
 window.CHRON_OPEN=()=>{localStorage.removeItem('bc-chron');chronicle()}
+})()
+
+;(()=>{
+ const lb=document.getElementById('lobby');if(!lb)return
+ let was=lb.hidden
+ new MutationObserver(()=>{
+  if(lb.hidden&&!was&&lb.innerHTML){
+   const g=lb.cloneNode(true);g.hidden=false;g.style.cssText='position:fixed;inset:0;z-index:40;pointer-events:none'
+   document.body.appendChild(g)
+   g.animate([{opacity:1,transform:'scale(1)',filter:'blur(0)'},{opacity:0,transform:'scale(1.06)',filter:'blur(6px)'}],{duration:650,easing:'cubic-bezier(.3,.7,.2,1)'}).onfinish=()=>g.remove()
+   try{if(on()){const a=new Audio('audio/start.mp3');a.volume=.9;a.play().catch(()=>{})}}catch{}
+  }
+  was=lb.hidden
+ }).observe(lb,{attributes:true,attributeFilter:['hidden']})
 })()
