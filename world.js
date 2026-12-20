@@ -12,7 +12,7 @@ let W,H,F,CX,CY,CZ,ca,sa,ct,st,faces=[],time=0,roof=0,now=0,buildLevel=0,oldBuil
 const hero={x:0,z:13,a:yaw,y:0,v:0,step:0,speed:0},sami={x:2.2,z:10.8,a:-2,step:0,speed:0},crowd=Array.from({length:19},(_,i)=>({x:0,z:0,i,a:0,step:0,speed:1}))
 const palette=['#e2546f','#ffa72e','#018878','#6e60c7','#398fe3','#e75836','#1fb6ba','#2e445e']
 const tintCache={}
-function tint(col,k){if(k===1)return col;let key=col+k;if(tintCache[key])return tintCache[key];let n=parseInt(col.slice(1),16);return tintCache[key]='rgb('+[n>>16,n>>8&255,n&255].map((v,i)=>Math.min(255,Math.round(v*k+(k<1?[1,5,14][i]:0)))).join(',')+')'}
+function tint(col,k){if(k===1)return col;let key=col+k;if(tintCache[key])return tintCache[key];let n=parseInt(col.slice(1),16);return tintCache[key]='rgb('+[n>>16,n>>8&255,n&255].map((v,i)=>Math.min(255,Math.round(v*k+(k<1?[16,4,0][i]:k>1?[9,4,0][i]:0)))).join(',')+')'}
 function cam(x,y,z){let dx=x-CX,dz=z-CZ,dy=y-CY,f=sa*dx-ca*dz;return [ca*dx+sa*dz,ct*dy+st*f,ct*f-st*dy]}
 function proj(x,y,z){let p=cam(x,y,z);return [W/2+F*p[0]/p[2],H/2-F*p[1]/p[2],p[2]]}
 function poly(pts,col){let first=true;ctx.beginPath();for(let i=0;i<pts.length;i++){let a=pts[i],b=pts[(i+1)%pts.length];if(a[2]>=.18){let x=W/2+F*a[0]/a[2],y=H/2-F*a[1]/a[2];if(first)ctx.moveTo(x,y);else ctx.lineTo(x,y);first=false}
@@ -31,7 +31,14 @@ function box(x,y,z,w,h,d,c,a=0,priority=0){
  if(CY>y+h)add(v(-w,h,-d),v(-w,h,d),v(w,h,d),v(w,h,-d),1.12)
  else if(CY<y)add(v(-w,0,-d),v(-w,0,d),v(w,0,d),v(w,0,-d),.62)
 }
-function flush(){faces.sort((a,b)=>b[0]-a[0]);for(let [d,p,c]of faces)poly(p,c);faces.length=0}
+const fogCache={}
+function fog(col,d){
+ const t=Math.min(.6,Math.max(0,(d-15)/100));if(t<.03||(col[0]==='#'&&col.length>7))return col
+ const q=Math.round(t*20)/20,key=col+q;if(fogCache[key])return fogCache[key]
+ let r,g,b;if(col[0]==='#'){const n=parseInt(col.slice(1,7),16);r=n>>16;g=n>>8&255;b=n&255}else[r,g,b]=col.match(/\d+/g).map(Number)
+ return fogCache[key]='rgb('+[r+(252-r)*q|0,g+(204-g)*q|0,b+(160-b)*q|0]+')'
+}
+function flush(){faces.sort((a,b)=>b[0]-a[0]);for(let [d,p,c]of faces)poly(p,fog(c,d));faces.length=0}
 function sky(){
  let h=H/2-F*st/ct,g=ctx.createLinearGradient(0,0,0,Math.max(1,h+40));g.addColorStop(0,'#e98a4f');g.addColorStop(.5,'#f7b779');g.addColorStop(.8,'#ffd9a3');g.addColorStop(1,'#fff0d6');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
  for(let i=0;i<34;i++){let an=i*2*pi/34;let u=proj(CX+sin(an)*95,10+9*(1+sin(17*i)),CZ-cos(an)*95);if(u[2]<2||u[0]<-300||u[0]>W+300)continue;let k=F/u[2];ctx.fillStyle='#fff0dcdd';for(let j=-2;j<=2;j++){ctx.beginPath();ctx.ellipse(u[0]+j*k*3,u[1]+Math.abs(j)*k,4*k,(3-Math.abs(j)*.78)*k,0,0,pi*2);ctx.fill()}}

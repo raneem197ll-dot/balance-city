@@ -25,6 +25,7 @@ const IP={
  eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6',
  search:'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-4.3-4.3',
  graph:'M6 5a2 2 0 100 4 2 2 0 000-4zM18 5a2 2 0 100 4 2 2 0 000-4zM12 15a2 2 0 100 4 2 2 0 000-4zM7.5 8.5L11 15M16.5 8.5L13 15',
+ download:'M12 4v11m-5-4l5 5 5-5M5 20h14',
  map:'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14'
 }
 const ic=(n,s=20,c='')=>'<svg class="ic '+c+'" viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+IP[n]+'"/></svg>'
@@ -134,9 +135,11 @@ function root(){
  }
  return $q('#lroot',reader)
 }
-function shell(title,sub,body,cls='',keep=false){
- const r=root()
- r.className=cls
+let lastKey=''
+function shell(title,sub,body,cls='',keep){
+ const r=root(),same=lastKey===title+'|'+cls;lastKey=title+'|'+cls
+ if(keep===undefined)keep=same
+ r.className=cls+(keep?' still':'')
  r.innerHTML='<header class="lh"><button class="lb" onclick="LN.back()" aria-label="رجوع">'+ic('back',20)+'</button><div><strong>'+title+'</strong>'+(sub?'<small>'+sub+'</small>':'')+'</div><button class="lb" onclick="reader.close()" aria-label="إغلاق">'+ic('close',20)+'</button></header><div class="lv">'+body+'</div>'
  if(!reader.open){
   try{if(exam&&!examResult&&modal.open&&paper.querySelector('.examBar'))markHelp()}catch{}
@@ -144,7 +147,7 @@ function shell(title,sub,body,cls='',keep=false){
  }
  if(!keep)reader.scrollTop=0
 }
-reader.addEventListener('close',()=>{stopVoice();fxStop();ambient(false)})
+reader.addEventListener('close',()=>{stopVoice();fxStop();ambient(false);lastKey=''})
 
 /* ---------- celebration ---------- */
 let fxRun=0
@@ -484,6 +487,7 @@ function jump(note){
 
 /* ---------- lab (numbers lab kept from the original reader) ---------- */
 function lab(ch){
+ if(window.LABS)return LABS.open(ch)
  const l=labs[ch-1];view={name:'lab',ch}
  try{bookCh=ch}catch{}
  const body='<div class="lab"><b>'+l[0]+'</b><div class="formula" dir="ltr">'+l[8]+'</div><div id="bars"></div><label for="dial">'+l[1]+' <output id="units"></output></label><div class="dial" dir="ltr"><button onclick="adjustDial(-1)">−</button><input id="dial" type="range" min="0" max="'+l[2]+'" step="1" value="0" oninput="liveLab()"><button onclick="adjustDial(1)">+</button></div><div id="demoEntry"></div><p id="why"></p><button class="ghost" onclick="adjustDial(0)">رجّعيها للصفر</button></div>'
@@ -495,10 +499,11 @@ function lab(ch){
 function back(){
  const n=view.name
  stopVoice();fxStop()
- if(n==='lesson'||n==='cmap'||n==='lab'||n==='summary')return island(view.ch)
+ if(n==='lesson'||n==='cmap'||n==='lab'||n==='summary'||n==='fmap')return island(view.ch)
  if(n==='island')return world()
  reader.close()
 }
+window.LK={shell:(...a)=>shell(...a),ic,sfx,confetti,banner,chime,award,P,savep,branches,branchEnd,noteOf,lesson:(...a)=>lesson(...a),island:(c)=>island(c),summary:(...a)=>summary(...a),esc,ar,fmt,shuffle,pick,ISLANDS,get view(){return view},set view(v){view=v},stopVoice,readAloud,ambient,HUE:()=>HUE,chNotes}
 window.LN={sfx,summary,sfind:sumFind,rv:sumReveal,mark:sumMark,back,dive,island,lesson:(c,i)=>lesson(c,i),cmap,next,pick:pickOpt,check,chip:chipTap,drop:dropTap,say,cchip,slot,jump}
 window.openBook=function(ch,pg=0,mode){
  try{walk=false;keys={};joy=[0,0]}catch{}
