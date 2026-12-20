@@ -15,6 +15,7 @@ function sync(i){
 function scale(){
  const dr=R.reduce((s,r)=>s+(r.side==='Dr'?+String(r.amt).replace(/,/g,'')||0:0),0),cr=R.reduce((s,r)=>s+(r.side==='Cr'?+String(r.amt).replace(/,/g,'')||0:0),0)
  const mx=Math.max(dr,cr,1),tilt=Math.max(-14,Math.min(14,(dr-cr)/mx*14)),ok=dr>0&&dr===cr
+ if(ok&&!scale.was){setTimeout(()=>LN.sfx('bell'),60)}scale.was=ok
  return '<div class="scale'+(ok?' bal':'')+'"><div class="beam" style="transform:rotate('+(-tilt)+'deg)"><span class="pan l"><b>Dr</b>'+fmt(dr)+'</span><i></i><span class="pan r"><b>Cr</b>'+fmt(cr)+'</span></div><div class="post"></div><small>'+(ok?'متوازن! اليمين مثل اليسار':dr||cr?'الميزان مايل، قارني الجانبين':'ضعي المبالغ على الميزان')+'</small></div>'
 }
 function draw(){
@@ -41,13 +42,14 @@ function enhance(){
 window.LG={
  open(i){open=open===i?-1:i;q='';draw()},
  find(v){q=v;const i=open;draw();const s=document.querySelector('.srch');if(s){s.focus();s.setSelectionRange(v.length,v.length)}},
- pick(i,n){R[i].acct=n;open=-1;q='';sync(i);draw();try{tone(520,.07,.03)}catch{}},
- side(i,s){R[i].side=R[i].side===s?'':s;sync(i);draw();try{tone(s==='Dr'?400:480,.07,.03)}catch{}},
+ pick(i,n){R[i].acct=n;open=-1;q='';sync(i);draw();LN.sfx('pick')},
+ side(i,s){R[i].side=R[i].side===s?'':s;sync(i);draw();LN.sfx('tap')},
  amt(i,v){R[i].amt=v;sync(i);const sc=document.querySelector('.scale');if(sc)sc.outerHTML=scale()},
- tag(i,a){R[i].amt=String(a);sync(i);draw();try{tone(620,.06,.03)}catch{}}
+ tag(i,a){R[i].amt=String(a);sync(i);draw();LN.sfx('coin')}
 }
 window.workstation=function(){
  const r=base.apply(this,arguments)
+ try{if(phase==='post'||phase==='number'){LN.sfx('whoosh');setTimeout(()=>LN.sfx('stamp'),780)}}catch{}
  try{if(phase==='post')enhance()}catch(e){console.warn('ledger',e)}
  return r
 }

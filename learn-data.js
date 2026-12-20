@@ -7,15 +7,15 @@ const n=(q,a,e,tol=.5)=>({t:'n',q,a,e,tol})
 const e=(q,rows,e,dis=[])=>({t:'e',q,rows,e,dis})
 
 const ISLANDS=[
- ['جزيرة المنارة','Foundations','تنوّر لك الطريق قبل ما تبدأ'],
- ['جزيرة دفتر اليومية','Transactions','كل عملية تنكتب مرتين: يسار ويمين'],
- ['جزيرة ساعة النهاية','Adjustments','الوقت يمشي والأرقام لازم تلحقه'],
- ['جزيرة السوق','Merchandising','نشتري ونبيع وتطلع لنا الأرباح'],
- ['جزيرة المستودع','Inventory','وين راحت كل علبة وبكم'],
- ['جزيرة الخزنة','Cash Control','الفلوس تنحرس بالنظام مو بالثقة'],
- ['جزيرة البريد','Receivables','اللي لنا عند الناس'],
- ['جزيرة الورشة','Plant Assets','الآلات تشتغل سنين وتنهلك شوي شوي'],
- ['جزيرة الميناء','Liabilities','اللي علينا ومتى نسدده']
+ ['Lighthouse Isle','Foundations','تنوّر لك الطريق قبل ما تبدأ'],
+ ['Ledger Isle','Transactions','كل عملية تنكتب مرتين: يسار ويمين'],
+ ['Clocktower Isle','Adjustments','الوقت يمشي والأرقام لازم تلحقه'],
+ ['Market Isle','Merchandising','نشتري ونبيع وتطلع لنا الأرباح'],
+ ['Warehouse Isle','Inventory','وين راحت كل علبة وبكم'],
+ ['Vault Isle','Cash Control','الفلوس تنحرس بالنظام مو بالثقة'],
+ ['Post Office Isle','Receivables','اللي لنا عند الناس'],
+ ['Workshop Isle','Plant Assets','الآلات تشتغل سنين وتنهلك شوي شوي'],
+ ['Harbor Isle','Liabilities','اللي علينا ومتى نسدده']
 ]
 
 // QZ[chapter-1][branch] = [question, question]. Questions and options are in English (exam language); explanations stay Arabic.
