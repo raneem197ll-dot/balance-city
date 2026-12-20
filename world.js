@@ -33,9 +33,9 @@ function box(x,y,z,w,h,d,c,a=0,priority=0){
 }
 function flush(){faces.sort((a,b)=>b[0]-a[0]);for(let [d,p,c]of faces)poly(p,c);faces.length=0}
 function sky(){
- let h=H/2-F*st/ct,g=ctx.createLinearGradient(0,0,0,Math.max(1,h+40));g.addColorStop(0,'#56b8fa');g.addColorStop(.72,'#a0e4ff');g.addColorStop(1,'#ffefd9');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
- for(let i=0;i<34;i++){let an=i*2*pi/34;let u=proj(CX+sin(an)*95,10+9*(1+sin(17*i)),CZ-cos(an)*95);if(u[2]<2||u[0]<-300||u[0]>W+300)continue;let k=F/u[2];ctx.fillStyle='#ffffffe6';for(let j=-2;j<=2;j++){ctx.beginPath();ctx.ellipse(u[0]+j*k*3,u[1]+Math.abs(j)*k,4*k,(3-Math.abs(j)*.78)*k,0,0,pi*2);ctx.fill()}}
- for(let i=0;i<80;i++){let a=i*2*pi/80,r=110,y=6+13*(1+sin(i*843))*.55;box(CX+sin(a)*r,-2,CZ-cos(a)*r,10,y+2,11,i%3?'#a2c8de':'#bad6df',a)}flush()
+ let h=H/2-F*st/ct,g=ctx.createLinearGradient(0,0,0,Math.max(1,h+40));g.addColorStop(0,'#e98a4f');g.addColorStop(.5,'#f7b779');g.addColorStop(.8,'#ffd9a3');g.addColorStop(1,'#fff0d6');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
+ for(let i=0;i<34;i++){let an=i*2*pi/34;let u=proj(CX+sin(an)*95,10+9*(1+sin(17*i)),CZ-cos(an)*95);if(u[2]<2||u[0]<-300||u[0]>W+300)continue;let k=F/u[2];ctx.fillStyle='#fff0dcdd';for(let j=-2;j<=2;j++){ctx.beginPath();ctx.ellipse(u[0]+j*k*3,u[1]+Math.abs(j)*k,4*k,(3-Math.abs(j)*.78)*k,0,0,pi*2);ctx.fill()}}
+ for(let i=0;i<80;i++){let a=i*2*pi/80,r=110,y=6+13*(1+sin(i*843))*.55;box(CX+sin(a)*r,-2,CZ-cos(a)*r,10,y+2,11,i%3?'#d9946b':'#e8ad82',a)}flush()
 }
 function street(){
  ground(0,-17,240,240,'#d4ad89')
