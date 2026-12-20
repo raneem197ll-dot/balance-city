@@ -56,10 +56,69 @@ function street(){
  for(let s of [-1,1])for(let i=-4;i<2;i++){let z=i*12+2;ground(s*8.48,z-.6,s===1?2:2.9,10.4,'#65486825');ground(s*7.87,z,2.18,2.4,'#ffe6c1')}
  for(let i=-4;i<3;i++){let z=-4+i*12;for(let s of [-1,1]){ground(s*9.5,z,7,2.3,'#d6a383');oval(s*6.4-1,z+.1,2.35,1.22,'#57406832')}}
 }
+// Sign artwork lives on the storefront plane. Sample it in strips so both
+// top and bottom edges follow the same perspective as the wall.
+const signCache=new Map()
+function shopBoard(o,name,bg){
+ const sale=name==='FOR SALE',key=[o.i,name,bg].join('|')
+ if(signCache.has(key))return signCache.get(key)
+ const art=document.createElement('canvas')
+ art.width=1040;art.height=156
+ const c=art.getContext('2d')
+ const themes=['#165647','#732c49','#80411f','#982b41','#80501d','#225643','#77355a','#4c365a','#6f2333','#185457','#633036','#994521']
+ const shade=sale?'#1d5948':themes[o.i]
+ const paint=c.createLinearGradient(0,0,0,156)
+ paint.addColorStop(0,shade);paint.addColorStop(1,'#221b30')
+ c.fillStyle=paint;c.fillRect(0,0,1040,156)
+ c.fillStyle='#ffc570';c.fillRect(0,0,1040,6);c.fillRect(0,149,1040,7)
+ c.strokeStyle='#ffd88b';c.lineWidth=2;c.strokeRect(14,14,1012,128)
+ const icons=[
+ 'M5 19V8L16 1L27 8V28H5Z M12 28V17H20V28',
+ 'M16 7Q9 2 2 5V25Q10 22 16 27Q22 22 30 25V5Q23 2 16 7V27 M6 11L12 12M20 12L26 11 M6 16L12 17M20 17L26 16',
+ 'M2 9H9L12 4H20L23 9H30V27H2Z M22 17A6 6 0 1 1 10 17A6 6 0 1 1 22 17',
+ 'M3 13L6 4H26L29 13Q25 18 20 13Q16 18 12 13Q8 18 3 13M6 16V28H26V16 M13 28V20H20V28',
+ 'M2 8L16 2L30 8V23L16 30L2 23Z M2 8L16 15L30 8 M16 15V30M9 5L23 12',
+ 'M3 3H29V29H3Z M23 16A7 7 0 1 1 9 16A7 7 0 1 1 23 16 M16 16L20 12',
+ 'M2 6H30V26H2Z M2 6L16 18L30 6M2 26L12 16M30 26L20 16',
+ 'M2 28V13L11 6V13L21 6V13H25V3H30V28ZM7 20H10M15 20H18M23 20H25',
+ 'M2 10L16 2L30 10ZM6 14V24M16 14V24M26 14V24M2 28H30',
+ 'M3 4V28H30 M7 21L15 13L20 17L29 6M21 6H29V14',
+ 'M3 11H23V19Q23 26 13 26Q3 26 3 19ZM23 12H26Q33 16 23 20M1 30H26 M9 7L8 2 M16 7L15 2',
+ 'M6 26Q0 16 7 10Q7 2 16 4Q25 2 25 10Q32 16 26 26Z M10 14L13 18 M16 12L19 16 M22 12L25 16']
+ for(const x of [97,943]){
+  c.save();c.translate(x,78);c.fillStyle='#ffce76';c.beginPath();c.arc(0,0,49,0,2*pi);c.fill()
+  c.scale(2.08,2.08);c.translate(-16,-16);c.strokeStyle=shade;c.lineWidth=2.05;c.lineJoin=c.lineCap='round'
+  c.stroke(new Path2D(icons[o.i]));c.restore()
+ }
+ c.fillStyle='#fff2ce';c.font='bold 92px City,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle'
+ c.direction=/[ء-ي]/.test(name)?'rtl':'ltr';c.fillText(name,520,81,690)
+ if(signCache.size>23)signCache.clear()
+ signCache.set(key,art);return art
+}
 function sign(o,name,y,w,bg){
- let P=(u,v)=>proj(o.s*8.06,y+v,o.z+u*o.s),p=P(-w/2,.7),q=P(w/2,.7),r=P(-w/2,-.7)
- if(Math.min(p[2],q[2],r[2])<1||o.s*CX>8)return
- ctx.save();ctx.transform((q[0]-p[0])/360,(q[1]-p[1])/360,(r[0]-p[0])/100,(r[1]-p[1])/100,p[0],p[1]);ctx.fillStyle=bg;ctx.fillRect(0,0,360,100);ctx.fillStyle='#fffbde';ctx.textAlign='center';ctx.font='900 66px Arial,City';ctx.fillText(name,180,77,336);ctx.restore()
+ if(o.s*CX>7.96)return
+ const half=name==='FOR SALE'?.49:.391
+ const onFace=(u,v)=>proj(o.s*8.015,y+v,o.z+(u-.5)*w*o.s)
+ let start=0,end=1
+ const left=onFace(0,half)[2],right=onFace(1,half)[2]
+ if(Math.max(left,right)<.48)return
+ if(left<.48)start=(.48-left)/(right-left)
+ if(right<.48)end=(left-.48)/(left-right)
+ let a=onFace(start,half),b=onFace(end,half),c=onFace(end,-half),d=onFace(start,-half)
+ if(Math.min(...[a,b,c,d].map(v=>v[0]))>W||Math.max(...[a,b,c,d].map(v=>v[0]))<0||Math.max(a[1],b[1],c[1],d[1])<0)return
+ const art=shopBoard(o,name,bg),n=clamp(Math.ceil(Math.abs(a[0]-b[0])/19),6,66)
+ ctx.save();ctx.beginPath();for(let p of [a,b,c,d])ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.clip()
+ ctx.fillStyle='#48283a';ctx.fill()
+ for(let i=0;i<n;i++){
+  const t=start+(end-start)*i/n,u=start+(end-start)*(i+1)/n,m=(u+t)/2
+  const l=onFace(t,0),r=onFace(u,0),x=onFace(m,half),v=onFace(m,-half)
+  const dx=r[0]-l[0],dy=r[1]-l[1],slop=Math.min(.15,.82/Math.max(1,hyp(dx,dy)))
+  const begin=Math.max(0,t-slop*(u-t)),finish=Math.min(1,u+slop*(u-t))
+  ctx.save();ctx.transform(dx,dy,v[0]-x[0],v[1]-x[1],l[0],l[1])
+  ctx.drawImage(art,begin*art.width,0,(finish-begin)*art.width,art.height,(begin-t)/(u-t),-.51,(finish-begin)/(u-t),1.02)
+  ctx.restore()
+ }
+ ctx.restore()
 }
 function house(o){
  let {s,z,c,i}=o,far=cam(s*9,3,z)[2]>31,high=[2,3,2,2,1,3,2,1,3,3,2,2][i],height=4.4+(high-1)*2.8
@@ -90,11 +149,17 @@ function house(o){
  for(let k of [-4.82,-1.1,1.1,4.82]){block(8.42,0,k,.38,3.37,.61,cream);block(8.4,0,k,.6,.52,.78,'#c59973')}
  block(8.45,3.35,0,10.6,.9,.78,isBank?c:'#ffefcf')
  block(8.41,4.19,0,10.72,.22,1,cream)
+ block(8.092,3.365,0,6.21,.856,.124,'#683c2a')
+ for(const side of [-1,1]){
+   block(8.04,3.4,side*3.06,.085,.78,.17,'#ffce83')
+   block(8.16,1.2,side*.142,.058,.49,.091,'#ffdd90')
+   for(let j=0;j<3;j++)block(8.016,3.682,side*(3.55+j*.47),.19,.19,.095,'#ffce76')
+ }
  block(8.12,.02,0,2.8,.11,1.52,'#f6ddbb')
  if(!isBank&&i!==7&&i!==4){for(let k=-7;k<=7;k++){block(7.97,3.08,k*.68,.681,.21,1.7,k%2?cream:c);block(7.19,2.86,k*.68,.683,.29,.15,k%2?cream:c)}}
  else {block(8.03,3.16,0,10.5,.27,1.54,cream);for(let k of [-4.2,-2.45,2.45,4.2]){block(7.91,.18,k,.46,3.06,.46,cream);block(7.91,.12,k,.79,.39,.77,'#e9bb89');block(7.91,2.8,k,.8,.34,.72,'#e9bb89')}}
  if(i===7){block(12,h,2,1,4,1,'#aa6b60');block(12,h+3.6,2,1.2,.5,1.2,cream)}
- flush();sign(o,i===0?brand():i===3&&state.productName?product():o.en,3.8,6.2,isBank?'#7d1e31':c)
+ flush();sign(o,i===0?brand():i===3&&state.productName?product():o.en,3.79,6.05,isBank?'#7d1e31':c)
 }
 function palm(x,z,i){
  box(x,0,z,1.6,.33,1.55,'#b3785a');box(x,.33,z,1.75,.16,1.7,'#f9e2bd');box(x,.49,z,1.46,.32,1.42,'#53a669');let h=4.2+sin(i)*.5
@@ -116,7 +181,8 @@ function move(p,dx,dz,v,dt){
  p.a+=da
  let x=p.x,z=p.z
  if(active){
-  const r=Math.min(v*dt*(player?1-.64*Math.min(1,Math.abs(turn)/pi):1),l)/l
+  const thrust=player?Math.max(.035,cos(Math.min(pi/2,Math.abs(turn)*.85))):1
+  const r=Math.min(v*dt*thrust,l)/l
   p.x=clamp(x+dx*r,-6.98,6.98);p.z=clamp(z+dz*r,-50,17)
   for(let q=-40;q<=8;q+=12)if(Math.abs(p.z-q)<1.12&&Math.abs(p.x)>5.25){
     if(Math.abs(z-q)>=1.12)p.z=q+Math.sign(z-q)*1.121
@@ -124,8 +190,16 @@ function move(p,dx,dz,v,dt){
   }
  }
  const travel=hyp(p.x-x,p.z-z)
- p.speed=lerp(p.speed,Math.min(1,travel/Math.max(dt*3,.0001)),1-Math.exp(-dt*17))
- if(!p.y)p.step+=travel*(player?2.55:2.87)
+ const velocity=travel/Math.max(dt,.0001)
+ p.speed=lerp(p.speed,Math.min(1,velocity/(player?1.77:3)),1-Math.exp(-dt*17))
+ if(player){
+   p.run=lerp(p.run||0,clamp((velocity-2.96)/1.65,0,1),1-Math.exp(-dt*9))
+   if(!p.y){
+    const old=Math.floor((p.step+pi/2)/pi)
+    p.step+=travel*pi/(.672+.21*p.run)
+    if(old!==Math.floor((p.step+pi/2)/pi)&&p.speed>.22&&time-lastStep>.12){lastStep=time;tone(79+old%2*18,.05,.023)}
+   }
+ }else p.step+=travel*2.87
 }
 
 function faceGoal(){aim=dir(hero,target())}
@@ -136,16 +210,16 @@ function update(dt){
  if(conversation)return
  const g=conversation?.obj||(arc?arc.obj:target()),k=(...a)=>a.some(q=>keys[q])?1:0
  if(!arc&&!production){
- let u=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft')+joy[0],f=k('KeyW','ArrowUp')-k('KeyS','ArrowDown')-joy[1],speed=keys.ShiftLeft?8:5
+ let u=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft')+joy[0],f=k('KeyW','ArrowUp')-k('KeyS','ArrowDown')-joy[1],speed=keys.ShiftLeft?4.85:2.69
  yaw+=dt*2.1*(k('KeyX')-k('KeyZ'));if(hyp(u,f)>.06){walk=false;aim=null;scanArrival=null}
  if(walk||k('KeyX','KeyZ'))aim=null
  if(aim!=null){yaw+=delta(yaw,aim)*(1-Math.exp(-dt*6));pitch=lerp(pitch,.26,1-Math.exp(-dt*7));if(Math.abs(delta(yaw,aim))<.005)aim=null}
  if(walk){let dest=g;if(Math.abs(g.z-hero.z)>3&&Math.abs(hero.x)>4.6)dest={x:Math.sign(hero.x)*3.85,z:hero.z+Math.sign(g.z-hero.z)*1.6}
  else if(Math.abs(g.z-hero.z)>4)dest={x:g.s*3.8,z:g.z+Math.sign(hero.z-g.z)*2.5}
  yaw+=delta(yaw,dir(hero,dest))*(1-Math.exp(-4*dt));pitch=lerp(pitch,.255,dt*4)
- move(hero,dest.x-hero.x,dest.z-hero.z,7.6,dt);if(dist(g,hero)<1.5){walk=false;tone(830,.1);if(carrying()&&journey().stage==="walk")scanArrival=journey()}
+ move(hero,dest.x-hero.x,dest.z-hero.z,Math.min(4.85,dist(hero,dest)*1.92),dt);if(dist(g,hero)<1.5){walk=false;tone(830,.1);if(carrying()&&journey().stage==="walk")scanArrival=journey()}
  }else move(hero,(cos(yaw)*u+sin(yaw)*f)*3,(sin(yaw)*u-cos(yaw)*f)*3,speed*Math.min(1,hyp(u,f)),dt)
- if(hero.speed>.6&&time-lastStep>.28&&hero.y===0){lastStep=time;tone(90,.045,.028)}
+
  hero.v-=14*dt;hero.y=Math.max(0,hero.y+hero.v*dt);if(!hero.y)hero.v=0
  }
  let side=sami.side||1
@@ -197,6 +271,8 @@ function render(dt){
  }
  if(production){a=pi/2;b=.42;v=7.1;tx=5.6;tz=target().z;ty=1.17}
  if(!arc&&!production&&!conversation){
+  // Frame a little more of the street during a run, without camera bob.
+  v+=.24*(hero.run||0)
   // Pull in and lift the boom gradually along a wall. Preserve the projected size.
   let side=Math.max(0,-sin(a)*tx),wall=clamp((side-1.85)/5.2,0,1)
   wall*=wall*(3-2*wall)

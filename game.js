@@ -87,7 +87,11 @@ function labels(){
  if(near&&!lastPos){tone(720,.13);if(carrying()){$('sami').innerHTML='<b>سامي</b>هذا اللابتوب، دخّلي الورقة بالماسح.';sayUntil=time+3}else if(!exam&&!done()&&!state.delivery){$('sami').innerHTML='<b>سامي</b>'+escapeText(needsScene()?'وصلنا. '+(r===-1?'عندي لك سالفة.':'اسمعي وش عند '+actorInfo(r).name+'، وبعدين نفتح الدفتر.'):'وصلنا! نكمّل من وين وقفنا؟');sayUntil=time+3.7}}
  lastPos=near
 }
-function nextScene(){manual=null;save();stats();speak();$('player').textContent=state.name;oldAction='';lastPos=false;if(done())finishView()}
+function nextScene(){
+ const before=manual||replay||exam?null:steps[state.idx-1]
+ manual=null;save();stats();speak();$('player').textContent=state.name;oldAction='';lastPos=false;if(done())return finishView()
+ if(before&&before.ch+1===current().ch)welcomeChapter(current().ch)
+}
 function act(){if(conversation)return nextLine();if(arc||modal.open||reader.open)return;unlock();if(production){if(production.count<3)pack();return}let d=dist(hero,target());if(d>2.35){walk=!walk;if(walk)faceGoal();return}walk=false
  if(done())return finishView();if(journey())return startTrade();if(state.delivery&&!exam&&!manual)return complete(true)
  approach()}

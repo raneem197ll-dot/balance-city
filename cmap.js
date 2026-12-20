@@ -7,24 +7,57 @@ const K=window.LK,{ic,esc,ar,fmt,shuffle,sfx,P,savep}=K
 const COL=['#ffc94a','#f08a5d','#a7c957','#e56b8a','#5fc9a8','#e0a458','#c58bd9','#e8d3a0']
 const D=window.LD,$q=(s,r=document)=>r.querySelector(s)
 const BN=[["Who needs the information?", "Trust and standards", "When to record", "Business assumptions", "The company's balance", "Your first transactions", "Linking the statements", "The reports"], ["Source documents", "Left and right (Dr / Cr)", "Journal to ledger", "Buy and operate", "More than one account", "Paying in advance", "Balances to statements"], ["When do I record?", "Paid before use", "Before and after service", "Adjusted balances", "What gets zeroed?", "Four closing entries", "End of the cycle", "Short or long term"], ["Service or merchandiser?", "The buyer", "Freight and sales", "Discount or return?", "The profit ladder", "Periodic or perpetual?", "Periodic closing", "Net or gross?"], ["Who owns it?", "Item cost", "Oldest first (FIFO)", "Newest and average", "Turnover speed", "Periodic FIFO", "Periodic LIFO"], ["Responsibility and records", "Protection and risk", "Cash and the register", "A check's journey", "Petty cash", "Bank reconciliation", "Voucher review"], ["Customer ledger", "Cards and defaults", "Loss allowance", "The customer came back", "Estimates and interest", "Sell or pledge?"], ["What goes into cost?", "Straight line", "Units and declining", "Sale or disposal", "Natural resources", "Rights", "Goodwill and leases"], ["What do we owe?", "Tax and advances", "Principal and interest", "Between two years"]]
-const bn=(ch,i)=>(BN[ch-1]||[])[i]||bn(ch,i)
+const bn=(ch,i)=>(BN[ch-1]||[])[i]||branchNames[ch-1][i]||'Chapter '+ch
 const strip=s=>String(s).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()
 P.fm=P.fm||{}
 let C=null
 
 function open(ch,tab){
  const M=D.CMAPS[ch-1],keep=C&&C.ch===ch
- C={ch,M,tab:tab||(keep?C.tab:'full'),fill:keep?C.fill:{},sel:null,focus:null,flip:keep?C.flip:{},quiz:keep?C.quiz:false,q:keep?C.q:{},sel2:null,bank:keep?C.bank:null}
+ C={ch,M,branch:keep?C.branch:0,note:keep?C.note:null,tab:tab||'compass',fill:keep?C.fill:{},sel:null,focus:null,flip:keep?C.flip:{},quiz:keep?C.quiz:false,q:keep?C.q:{},sel2:null,bank:keep?C.bank:null}
  if(P.cmaps[ch])M.hide.forEach(h=>C.fill[h]=h)
  if(!C.bank){C.bank=shuffle(M.hide)}
  K.view={name:'cmap',ch};render()
 }
+const memory=[
+ ['Assets','−','Liabilities','=','Equity','كل اللي نملكه، اطرحي منه اللي علينا. الباقي حق الملّاك.'],
+ ['Transaction','→','Journal','→','Ledger','ابدئي بالمستند، وبعد القيد رحّلي كل حساب لصفحته.'],
+ ['Unadjusted','+','Adjustments','=','Adjusted','قبل ما تطلعين القوائم اسألي نفسك وش استهلكنا ووش استحقّ علينا.'],
+ ['Net Sales','−','COGS','=','Gross Profit','المبيعات بعد المرتجعات والخصم أولًا. بعدها اطرحي تكلفة اللي بعتيه.'],
+ ['Available cost','−','Ending Inventory','=','COGS','قسّمي نفس التكلفة بين اللي انباع واللي باقي على الرف.'],
+ ['Adjusted bank','=','Adjusted books','✓','Cash','سوّي تعديلات البنك والدفاتر كل واحد لحاله. سجّلي قيود تعديلات الدفاتر فقط.'],
+ ['Accounts Receivable','−','Allowance','=','Net A/R','هذا المبلغ المتوقع تحصيله. الشطب بطريقة Allowance ينقص الحسابين مع بعض.'],
+ ['Asset cost','−','Accumulated Dep.','=','Book value','قارني قيمة البيع بالـ Book Value وقت البيع عشان تعرفين Gain أو Loss.'],
+ ['Principal','×','Rate × Time','=','Interest','وحّدي وحدة الزمن مع المعدّل. في نهاية السنة احسبي الأيام اللي مرّت فقط.']
+]
 function head(){
  const {ch}=C
- return '<div class="tabs2"><button class="'+(C.tab==='big'?'on':'')+'" onclick="LN.cm.tab(\'big\')">'+ic('graph',16)+' Practice</button><button class="'+(C.tab==='full'?'on':'')+'" onclick="LN.cm.tab(\'full\')">'+ic('map',16)+' Map</button><button class="exp" onclick="LN.cm.exp()" aria-label="تصدير الخريطة كصورة">'+ic('download',16)+'</button></div>'
+ return '<div class="mindTabs">'+[['compass','خريطة'],['full','التفاصيل'],['big','ركّبيها']].map(([k,t])=>'<button aria-pressed="'+(C.tab===k)+'" onclick="LN.cm.tab(\''+k+'\')">'+t+'</button>').join('')+'<button aria-label="تصدير الخريطة" onclick="LN.cm.exp()">'+ic('download',19)+'</button></div>'
+}
+function compass(){
+ const ch=C.ch,branches=K.branches(ch),a=C.branch??0,notes=leaves(ch,a),n=notes.includes(C.note)?C.note:notes[0],col=COL[a],line=memory[ch-1]
+ const [,en,txt,rule]=K.noteOf(n),labs=window.LABS.forPart(ch,a)
+ const h=Math.ceil(branches.length/2)*69+18
+ let wires='',nodes=''
+ branches.forEach((_,i)=>{
+  const y=43+69*Math.floor(i/2),side=i%2===0?1:-1,c=COL[i],ls=leaves(ch,i),passed=ls.every(x=>P.sum[x])
+  wires+='<path d="M200 '+h/2+' C'+(200+side*25)+' '+h/2+' '+(200+side*17)+' '+y+' '+(200+side*55)+' '+y+'" fill="none" stroke="'+c+'" stroke-width="'+(a===i?4:2.2)+'" opacity="'+(a===i?1:.63)+'"/>'
+  nodes+='<button class="mindBranch" aria-pressed="'+(a===i)+'" onclick="LN.cm.branch('+i+')" style="--ink:'+c+';top:'+y+'px;'+(side===1?'right':'left')+':0"><i>'+(passed?'✓':i+1)+'</i><span>'+esc(branchNames[ch-1][i])+'</span></button>'
+ })
+ const tags=notes.map(x=>'<button dir="ltr" aria-pressed="'+(x===n)+'" onclick="LN.cm.detail('+x+')">'+(P.sum[x]?'✓ ':'')+esc(K.noteOf(x)[1])+'</button>').join('')
+ const count=K.chNotes(ch).filter(x=>P.sum[x]).length
+ return '<div class="mindGrid"><section class="mindOverview"><div class="subject"><strong dir="ltr">'+chapters[ch-1]+'</strong><span>'+count+' / '+K.chNotes(ch).length+' فهمتيها</span></div>'+
+  '<div class="memFlow" dir="ltr">'+line.slice(0,5).map((t,i)=>i%2?'<i>'+t+'</i>':'<b>'+t+'</b>').join('')+'</div><p>'+line[5]+'</p>'+
+  '<div class="mindPaths" style="height:'+h+'px"><svg preserveAspectRatio="none" viewBox="0 0 400 '+h+'" aria-hidden="true">'+wires+'</svg><div class="orbit"><svg viewBox="-46 -61 92 77" aria-hidden="true">'+K.landmark(ch,true)+'</svg><b>CH '+ch+'</b></div>'+nodes+'</div>'+
+  '<small>اختاري فرعًا لعرض أفكاره وتطبيقاته</small></section>'+
+  '<section class="mindInspect" style="--ink:'+col+'"><div class="subhead"><b dir="ltr">'+(a+1)+' · '+esc(bn(ch,a))+'</b><small>ص '+n+'</small></div><div class="noteTags" dir="ltr">'+tags+'</div>'+
+  '<div class="leafConnect"></div><h3 dir="ltr">'+esc(en)+'</h3><div class="benchFormula" dir="ltr">'+rule+'</div><p>'+txt+'</p>'+
+  '<div class="inspectActions"><button aria-pressed="'+!!P.sum[n]+'" onclick="LN.cm.learn('+n+')">'+(P.sum[n]?'فهمتها ✓':'علّميها كمفهومة')+'</button><button onclick="LN.drill('+ch+','+a+')">تدرّبي على الفرع</button></div>'+
+  (labs.length?'<div class="labLinks">'+labs.map(j=>'<button onclick="LABS.open('+ch+','+j+')">جرّبي بنفسك · <bdi>'+esc(LABS.all[ch-1][j].t)+'</bdi> ←</button>').join('')+'</div>':'')+
+  '<div class="leafMove"><button '+(n===K.chNotes(ch)[0]?'disabled':'')+' onclick="LN.cm.detail('+(n-1)+')">السابقة</button><button onclick="LN.cm.open('+n+')">اشرحي لي</button>'+(n===K.chNotes(ch).at(-1)?'<button onclick="LN.quiz('+ch+')">اختبار الفصل</button>':'<button onclick="LN.cm.detail('+(n+1)+')">التالية ←</button>')+'</div></section></div>'
 }
 function render(){
- const body=head()+(C.tab==='big'?big():full())
+ const body=head()+(C.tab==='big'?big():C.tab==='compass'?compass():full())
  K.shell('Concept Map',K.ISLANDS[C.ch-1][0]+' · '+K.ar(C.ch)+' / '+K.ar(9),body,'cmapv')
  if(document.getElementById('tree'))requestAnimationFrame(drawTree)
 }
@@ -57,7 +90,7 @@ function big(){
   pop='<div class="npop" style="--c:'+COL[n[3]%COL.length]+'"><button class="x" onclick="LN.cm.node(null)" aria-label="إغلاق">'+ic('close',16)+'</button><b dir="ltr">'+esc(n[2])+'</b><div class="formula" dir="ltr">'+rule+'</div><p>'+txt+'</p><div class="sa"><button class="ck" onclick="LN.cm.open('+n[4]+')">'+ic('book',16)+' افتحي درسها</button></div></div>'
  }
  return '<div class="cprog"><b dir="ltr">'+(done?'Practice complete':(total-left.length)+' / '+total+' filled')+'</b><div class="bar"><i style="width:'+((total-left.length)/total*100)+'%"></i></div></div>'+
-  '<p class="muted pad">'+(done?'اضغطي أي فكرة وتفتح لك شرحها، أو افتحي Map.':'اختاري المصطلح من الأسفل وبعدين الخانة اللي تناسبه.')+'</p>'+
+  '<p class="muted pad">'+(done?'اضغطي أي فكرة وتفتح لك شرحها، أو افتحي التفاصيل.':'اختاري المصطلح من الأسفل وبعدين الخانة اللي تناسبه.')+'</p>'+
   '<div class="cmap" style="height:'+H+'px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+edges+'</svg>'+labs+nodes+'</div>'+pop+
   (done?'<div class="endbtns"><button class="go" onclick="LN.cm.tab(\'full\')">'+ic('map',18)+' كمّلي في Map</button></div>':'<div class="bank sticky">'+bank+'</div>')
 }
@@ -124,11 +157,20 @@ function drawTree(){
 }
 /* ---------- handlers ---------- */
 const keepY=fn=>{const y=reader.scrollTop;fn();reader.scrollTop=y}
+function focusBranch(){
+ keepY(render)
+ if(innerWidth<900){
+  const detail=document.querySelector('.mindInspect')
+  if(detail&&detail.getBoundingClientRect().top>innerHeight*.47)reader.scrollTo({top:reader.scrollTop+detail.getBoundingClientRect().top-104,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})
+ }
+}
 const H={
+ branch(i){C.branch=i;C.note=K.branches(C.ch)[i];sfx('pick');focusBranch()},
+ detail(n){C.branch=K.branches(C.ch).findLastIndex(first=>first<=n);C.note=n;sfx('flip');focusBranch()},
  sel3(n){C.p=C.p===n?null:n;keepY(render)},
  tab(t){C.tab=t;render();reader.scrollTop=0},
  mode(q){C.quiz=q;C.sel2=null;sfx('tap');keepY(render)},
- chip(h){sfx('tap');C.sel=C.sel===h?null:h;keepY(render)},
+ chip(h){if(String(C.sel).startsWith('slot:')){const id=C.sel.slice(5);C.sel=h;return H.slot(id)}sfx('tap');C.sel=C.sel===h?null:h;keepY(render)},
  slot(id){
   if(C.sel&&String(C.sel).indexOf('slot:')!==0){
    if(C.sel===id){C.fill[id]=id;C.sel=null;sfx('coin');K.award(5)
@@ -193,7 +235,7 @@ function exportPoster(ch){
   x.fillStyle='rgba(30,14,10,.55)';rr(x,pad,y,W-pad*2,b.h,28);x.fill()
   x.fillStyle=c;rr(x,pad,y,14,b.h,7);x.fill()
   x.fillStyle=c;x.beginPath();x.arc(pad+70,y+56,30,0,7);x.fill();x.fillStyle='#2a1913';x.font='800 32px Arial,sans-serif';x.textAlign='center';x.fillText(String(i+1),pad+70,y+67)
-  x.textAlign='right';x.direction='rtl';x.fillStyle='#fbefd6';x.font='700 38px Arial,sans-serif';x.fillText(bn(ch,i),W-pad-34,y+68)
+  x.textAlign='right';x.direction='rtl';x.fillStyle='#fbefd6';x.font='700 38px Arial,sans-serif';x.fillText(bn(ch,i),W-pad-34,y+68,W-pad*2-156)
   x.textAlign='left';x.direction='ltr'
   let yy=y+112
   b.rows.forEach(r=>{
@@ -214,7 +256,7 @@ function exportPoster(ch){
 }
 
 window.LN.cm=H
-window.LN.summary=(ch)=>open(ch||1,'full')
+window.LN.summary=(ch)=>open(ch||1,'compass')
 window.LN.cmap=open
 window.CMAP={open,exportPoster}
 })()

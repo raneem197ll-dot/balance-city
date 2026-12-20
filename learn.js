@@ -253,9 +253,9 @@ function island(ch){
  const scene='<svg class="iscene" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="isky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1620"/><stop offset="1" stop-color="hsl('+h+',38%,32%)"/></linearGradient></defs><rect width="400" height="190" fill="url(#isky)"/>'+stars(40,400,110,ch*13)+'<circle cx="330" cy="40" r="15" fill="#f3ead3" opacity=".9"/><circle cx="324" cy="36" r="15" fill="#2a1620" opacity="0"/>'+
  '<path d="M0 190V150Q90 120 200 140T400 128V190Z" fill="hsl('+h+',30%,20%)"/><path d="M0 190V166Q110 140 220 158T400 150V190Z" fill="hsl('+h+',34%,30%)"/><g transform="translate(200 155) scale(2.4)">'+landmark(ch,lit)+'</g></svg>'
  const cm=CMAPS[ch-1]
- const body=scene+'<div class="islActions"><button onclick="LN.part('+ch+','+Math.max(0,next)+')">'+(next<0?'راجعي من البداية':'كمّلي محطتك')+'</button><button onclick="LN.quiz('+ch+')">Quiz · 20</button>'+(ch===5&&!modal.open&&!trialStart&&!exam&&!conversation?'<button onclick="reader.close();raceStart()">سباق الشحنات</button>':'<button onclick="LN.cmap('+ch+')">خريطة الأفكار</button>')+'</div><div class="ihead"><b>'+ISLANDS[ch-1][2]+'</b><span>'+ar(dn)+' من '+ar(n)+' محطات</span><div class="bar"><i style="width:'+(dn/n*100)+'%"></i></div></div>'+
- '<div class="trail" style="height:'+Hh+'px">'+a.map((_,i)=>'<div class="islet" style="left:'+pts[i][0]+'%;top:'+pts[i][1]+'px"><i></i></div>').join('')+'<svg viewBox="0 0 100 '+Hh+'" preserveAspectRatio="none" aria-hidden="true">'+segs+'</svg>'+stops+'</div>'+
- '<div class="tools"><button class="tool" onclick="LN.quiz('+ch+')">'+ic('flask',22)+'<b>Quiz</b><small>'+ar(QX.count(ch))+' سؤال بالفصل</small></button><button class="tool" onclick="LN.cmap('+ch+')">'+ic('graph',22)+'<b>Concept Map</b><small>'+(P.cmaps[ch]?'كمّلتيها':'رتّبي الأفكار بنفسك')+'</small></button><button class="tool" onclick="openBook('+ch+',0,\'lab\')">'+ic('flask',22)+'<b>Numbers Lab</b><small>حرّكي السهم وشوفي القيد</small></button></div>'
+ const body=scene+'<div class="islActions"><button onclick="LN.part('+ch+','+Math.max(0,next)+')">'+(next<0?'راجعي من البداية':'كمّلي محطتك')+'</button><button onclick="LN.cmap('+ch+')">خريطة المفاهيم</button><button onclick="LABS.open('+ch+')">جرّبي بنفسك</button></div>'+
+ '<div class="miniRoute"><button onclick="episodeReview('+ch+')">◈ '+episodes[ch-1]+'</button><button onclick="LN.quiz('+ch+')">Quiz · 20</button>'+(ch===5&&!modal.open&&!trialStart&&!exam&&!conversation?'<button onclick="reader.close();raceStart()">سباق الشحنات</button>':'')+'</div><div class="ihead"><b>'+ISLANDS[ch-1][2]+'</b><span>'+ar(dn)+' من '+ar(n)+' محطات</span><div class="bar"><i style="width:'+(dn/n*100)+'%"></i></div></div>'+
+ '<div class="trail" style="height:'+Hh+'px">'+a.map((_,i)=>'<div class="islet" style="left:'+pts[i][0]+'%;top:'+pts[i][1]+'px"><i></i></div>').join('')+'<svg viewBox="0 0 100 '+Hh+'" preserveAspectRatio="none" aria-hidden="true">'+segs+'</svg>'+stops+'</div>'
  shell(ISLANDS[ch-1][0],chapters[ch-1],body,'island')
 }
 
@@ -319,7 +319,7 @@ function renderStep(){
   const [n,en,txt,rule]=noteOf(st.n)
   const lab=window.LABS?.forPart(ch,i)?.[0]
   b=dots()+'<article class="lcard activeNote"><small>ص '+ar(n)+' · Chapter '+ch+'</small><h3 dir="ltr">'+esc(en)+'</h3><p>'+txt+'</p><details><summary>وش القاعدة اللي أتذكّرها؟</summary><div class="formula" dir="ltr">'+rule+'</div></details></article>'+
-  '<button class="go" onclick="LN.next()">خليني أطبّق '+ic('next',18)+'</button>'+(lab!=null?'<button class="ghost" onclick="LABS.open('+ch+','+lab+')">جرّبي بالأرقام</button>':'')
+  '<button class="go" onclick="LN.next()">خليني أطبّق '+ic('next',18)+'</button>'+(lab!=null?'<button class="ghost" onclick="LABS.open('+ch+','+lab+')">جرّبي بنفسك</button>':'')
  }else if(st.k==='q'){
   const qn=L.steps.slice(0,L.s).filter(x=>x.k==='q').length+1,tot=L.steps.filter(x=>x.k==='q').length
   b=dots()+'<article class="lcard qc"><small>Question '+qn+' of '+tot+'</small>'+qBody(st.q)+'</article>'
@@ -442,7 +442,7 @@ function endView(stars){
  setTimeout(()=>{chime(true);confetti(first?200:110,first?1.4:1);if(first)play(perfect(ch)?'perfect':'island');else if(stars===3)play('praise1')},120)
  const more=i>=0&&i+1<branches(ch).length
  return '<article class="lcard fin"><div class="big" aria-label="'+stars+' نجوم">'+[1,2,3].map(k=>'<span class="'+(k<=stars?'on':'')+'" style="animation-delay:'+k*.18+'s">'+ic('star',46)+'</span>').join('')+'</div><h3>'+(first?'خلّصتي '+ISLANDS[ch-1][0]+'!':(i<0?'خلّصتي اختبار الفصل':'خلّصتي «'+branchNames[ch-1][i]+'»'))+'</h3>'+summaryScore()+'<p>'+txt+'</p><small>'+(bonus?'+'+bonus+' نقطة على إنجاز الفرع':'نقاط الإجابات انضافت وقت الحل')+'</small></article>'+
- '<div class="endbtns">'+(more?'<button class="go" onclick="LN.lesson('+ch+','+(i+1)+')">الفرع الجاي · '+branchNames[ch-1][i+1]+''+ic('next',18)+'</button>':'<button class="go" onclick="LN.cmap('+ch+')">خريطة المفاهيم'+ic('next',18)+'</button>')+(i<0?'<button class="ghost" onclick="LN.quiz('+ch+')">اختبار جديد</button>':'')+'<button class="ghost" onclick="LN.island('+ch+')">رجوع للجزيرة</button></div>'
+ '<div class="endbtns">'+(nowIsland&&ch<9?'<button class="go" onclick="episodeReview('+(ch+1)+')">وش صار بعدها؟ · Chapter '+(ch+1)+'</button>':'')+(more?'<button class="go" onclick="LN.lesson('+ch+','+(i+1)+')">الفرع الجاي · '+branchNames[ch-1][i+1]+''+ic('next',18)+'</button>':'<button class="go" onclick="LN.cmap('+ch+')">خريطة المفاهيم'+ic('next',18)+'</button>')+(i<0?'<button class="ghost" onclick="LN.quiz('+ch+')">اختبار جديد</button>':'')+'<button class="ghost" onclick="LN.island('+ch+')">رجوع للجزيرة</button></div>'
 }
 function say(n){
  const [,en,txt,rule]=noteOf(n)
@@ -547,11 +547,11 @@ function lab(ch){
 function back(){
  const n=view.name
  stopVoice();fxStop()
- if(n==='lesson'||n==='cmap'||n==='lab'||n==='summary'||n==='fmap')return island(view.ch)
+ if(n==='episode'||n==='lesson'||n==='cmap'||n==='lab'||n==='summary'||n==='fmap')return island(view.ch)
  if(n==='island'||n==='part')return n==='part'?island(view.ch):world()
  reader.close()
 }
-window.LK={shell:(...a)=>shell(...a),ic,sfx,confetti,banner,chime,award,P,savep,branches,branchEnd,noteOf,lesson:(...a)=>lesson(...a),island:(c)=>island(c),summary:(...a)=>summary(...a),esc,ar,fmt,shuffle,pick,ISLANDS,get view(){return view},set view(v){view=v},stopVoice,readAloud,ambient,HUE:()=>HUE,chNotes}
+window.LK={landmark,shell:(...a)=>shell(...a),ic,sfx,confetti,banner,chime,award,P,savep,branches,branchEnd,noteOf,lesson:(...a)=>lesson(...a),island:(c)=>island(c),summary:(...a)=>summary(...a),esc,ar,fmt,shuffle,pick,ISLANDS,get view(){return view},set view(v){view=v},stopVoice,readAloud,ambient,HUE:()=>HUE,chNotes}
 window.studyPage=(ch,pg)=>{const a=branches(ch);let i=0;a.forEach((v,k)=>{if(v<=pg)i=k});document.querySelectorAll('dialog[open]').forEach(d=>{if(d!==reader)d.close()});if(!reader.open)reader.showModal();part(ch,i)}
 window.LN={quiz,replayMissed,hint,reveal,sfx,summary,sfind:sumFind,rv:sumReveal,mark:sumMark,back,dive,island,lesson:(c,i,k)=>lesson(c,i,k),part,drill,arx,cmap,next,pick:pickOpt,check,chip:chipTap,drop:dropTap,say,cchip,slot,jump}
 window.openBook=function(ch,pg=0,mode){

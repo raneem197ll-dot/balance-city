@@ -9,7 +9,8 @@ const drawPlayer=(()=>{
  return function(p,c,base){
   const {top,hair,skin,style,glasses,leg,height:h}=base
   const jump=p.y||0,step=p.step||0,s=p.speed||0,swing=sin(step)*s
-  const lift=.036*s*Math.abs(sin(step))+.005*sin(time*3),cy=1.07
+  const run=race?1:(p.run||0),turn=clamp(p.turnRate||0,-1,1)
+  const lift=(.038+.035*run)*s*(cos(step)**2-.42)+.005*sin(time*3),cy=1.07
   const [ox,oy,d]=proj(p.x,jump+h*cy,p.z)
   if(d<1.1||ox<-W*.3||ox>1.3*W)return
   const scale=h*F/d,boxSize=scale*3.12
@@ -54,26 +55,33 @@ const drawPlayer=(()=>{
   }
   const pearl='#fff6dd',gold='#ffbc4d',leather='#9e422c',ink='#341e2b',hood=style==='scarf'
   const holding=!race&&!conversation&&(carrying()||state.delivery&&!exam&&!trialStart)
-  let torso=.99+lift,lean=s*.04
+  let torso=.99+lift,lean=s*(.027+.044*run),rock=.024*cos(step)*s+.038*turn
   for(let side of [-1,1]){
-   let pace=side*swing,up=Math.max(0,side*cos(step))*s*.14+Math.min(1,jump)*(.09+side*.045)
-   let x=side*.135,z=-pace*.265
-   const hip=[x,.716+lift,0],knee=[x,.435+up*.48,z*.51-.063],ankle=[x,.138+up,z]
-   link(hip,knee,.117,leg);link(knee,ankle,.102,leg)
-   solid(x,.074+up,z-.04,.128,.071,.185,'#d29983')
-   solid(x,.128+up,z-.048,.125,.102,.177,pearl)
-   solid(x,.18+up,z-.08,.091,.047,.068,top)
-   const carry=holding&&side===1,arm=carry?-.22:pace*.25,reach=Math.min(jump,1)*.17
-   let sh=[side*.241,1.215+lift,-lean],el=[side*(.325+reach),.963+lift+reach,arm*.6],hand=[side*(.341+reach),.764+Math.abs(arm)*.31+lift+reach*2,arm-.054]
-   link(sh,el,.104,top);link(el,hand,.088,top);solid(...hand,.079,.095,.083,skin)
+   // The planted foot travels back at walking speed. The free leg
+   // bends at the knee before its heel lands on the next contact.
+   const phase=(step+pi/2+(side<0?pi:0))%(2*pi),swinging=phase<pi
+   const u=phase/pi,pace=side*swing,span=(.672+.21*run)*.5/h
+   const arc=swinging?Math.sin(phase):0
+   const stride=swinging?cos(phase):2*u-3
+   const z=s*span*stride,up=arc*s*(.115+.079*run)+Math.min(1,jump)*(.094+side*.06)
+   const x=side*.131,heel=arc*s*Math.max(0,cos(phase))*.12
+   const hip=[x+rock*.34,.71+lift,0],ankle=[x,.14+up,z]
+   const knee=[x+side*.012,.425+lift*.5+up*.61,z*.5-.047-up*.68]
+   link(hip,knee,.116,leg);link(knee,ankle,.098,leg)
+   solid(x,.073+up,z-.04,.124,.071,.188,'#d99881',[0,1,-heel])
+   solid(x,.128+up,z-.048,.12,.102,.179,pearl,[0,1,-heel])
+   solid(x,.18+up,z-.08,.088,.047,.068,top)
+   const carry=holding&&side===1,arm=carry?-.22:pace*(.235+run*.06),reach=Math.min(jump,1)*.17
+   let sh=[side*.25+rock,1.215+lift,-lean+arm*.16],el=[side*(.331+reach)+rock,.97+lift+reach,arm*.61+.025],hand=[side*(.341+reach)+rock,.76+Math.abs(arm)*.32+lift+reach*2+run*.062,arm-.065-run*.06]
+   link(sh,el,.1,top);link(el,hand,.085,top);solid(...hand,.078,.093,.082,skin)
    if(carry){
     if(carrying()){
-     solid(.373,hand[1]-.143,hand[2],.025,.203,.143,pearl)
-     for(let k=0;k<4;k++)solid(.395,hand[1]-.11-k*.036,hand[2],.005,.007,.101,k?'#956659':'#119267')
+     solid(hand[0]+.032,hand[1]-.143,hand[2],.025,.203,.143,pearl)
+     for(let k=0;k<4;k++)solid(hand[0]+.054,hand[1]-.11-k*.036,hand[2],.005,.007,.101,k?'#956659':'#119267')
     }else solid(.38,hand[1]-.148,hand[2],.148,.173,.17,'#cf7840')
    }
   }
-  solid(0,torso,-lean,.303,.423,.214,top)
+  solid(rock*.58,torso,-lean,.303,.423,.214,top,[rock,1,-lean])
   solid(0,.749+lift,0,.305,.145,.226,top)
   if(hood)solid(0,.692+lift,.012,.329,.5,.236,top)
   solid(0,1.33+lift,-lean,.127,.162,.128,skin)
@@ -94,7 +102,7 @@ const drawPlayer=(()=>{
   yawLocal+=clamp(p.turnRate||0,-1,1)*.14+.033*sin(time*1.61)*(1-s)
   A=cos(yawLocal);B=sin(yawLocal)
   const y=1.688+lift+.008*sin(time*2.9),z=-lean-.004
-  function head(x,dy,dz,...r){solid(x,y+dy,z+dz,...r)}
+  function head(x,dy,dz,...r){solid(x+rock,y+dy,z+dz,...r)}
   const brow='#462633',blink=time%4.07<.112
   head(0,0,-.041,.363,.385,.341,skin)
   head(0,.047,.071,.405,.416,.378,hair)
@@ -131,7 +139,7 @@ const drawPlayer=(()=>{
    head(-.142,.262,-.231,.125,.232,.137,hair,[1,.38,-.17])
    head(.18,.253,-.208,.118,.17,.13,hair,[1,-.47,.22])
    if(style==='pony'){
-    const sway=.035*sin(time*2.4)+swing*.083-.07*(p.turnRate||0)
+    const sway=.021*sin(time*2.4)+sin(step-.6)*s*.07-.08*turn
     head(0,.287,.29,.168,.165,.186,hair)
     head(0,.244,.423,.132,.117,.09,gold)
     head(sway,.064,.489,.147,.259,.139,hair,[-sway,.23,-.038])
