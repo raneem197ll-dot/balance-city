@@ -63,7 +63,11 @@ function tag(id,p,y,off=0){let el=$(id),[x,v,d]=proj(p.x,y,p.z);x=x*innerWidth/W
  let ok=d>.6&&v>4&&v<innerHeight+10&&x>5&&x<innerWidth-5
  el.hidden=!ok;if(ok){el.style.left=x+'px';el.style.top=v+'px'}return [x,v,ok]}
 function labels(){
- districtPrompt()
+ if(scanArrival){
+   const arrived=scanArrival;scanArrival=null
+   if(journey()===arrived&&dist(hero,target())<2.35&&!modal.open&&!reader.open&&$('lobby').hidden){scanScreen();return}
+ }
+ if(nearCh||!$('districtDoor').hidden){nearCh=0;$('districtDoor').hidden=true}
  let g=target(),d=dist(hero,g),near=d<=2.35,r=resident(),label=near?(carrying()?journey().stage==='scan'?'افتحي اللابتوب':'امسحي المستند':journey()?.stage==='print'?'خذي المستند':needsScene()?'كلّمي '+actorInfo(currentScene()[0]).name:done()?'نهاية الرحلة':state.delivery&&!exam?delivery[current().id][1]:[52,'side0'].includes(current().id)&&prepared!==current().id?'شغّلي خط التغليف':current().tx?'افتحي الدفتر':'ابدئي المهمة'):walk?'وقّفي المشي':'امشي إلى '+g.ar
  if(oldAction!==label){$('go').innerHTML=icon(near?'ledger':'go')+label+'<small>E</small>';oldAction=label}
  let [px,py]=tag('player',hero,2.29+hero.y);let [sx,sy,ok]=tag('sami',sami,2.37);let talk=time<sayUntil&&ok&&hero.speed<.65
@@ -179,6 +183,7 @@ function post(){
  if(reviewingMid&&wasReplay){state.midSolved=[...new Set([...(state.midSolved||[]),m.id])]}
  let earned=giftFor(m,coached)
  writing=true;show('<header><strong>'+(wasReplay?'تمّ التدريب':tx?'تم الترحيل • Posted':'ضبطت يا '+escapeText(state.name))+'</strong><small>'+(wasReplay?'PRACTICE':wasManual?'+30 XP':tx?'+75 XP':'+50 XP')+'</small></header>'+bannerFor(m,wasReplay?'practice':wasManual?'shift':state.delivery?'pending':'story')+giftBar(earned)+'<div class="spread"><section class="leaf"><h3>'+(m.tx?'General Journal':'Workpaper')+'</h3>'+(tx?docButton(state.journal.at(-1),state.journal.length-1):'')+(m.tx?journalRows(draft,true):phase==='number'?'<h2 class="ink">'+m.answer+'</h2>':m.items.map(u=>'<div class="line">'+u.en+' → '+m.zones[u.z].en+'</div>').join(''))+'<div class="note" dir="rtl">'+escapeText(m.ex)+'</div></section><section class="leaf">'+(tx?'<h3>Ledger • Before → After</h3><div class="write" style="--d:'+delay+'s">'+log+'<div class="note success">Assets = Liabilities + Equity<br>'+money(after.A)+' = '+money(after.L)+' + '+money(after.Q)+'<br>Net Income &nbsp; '+money(after.NI)+'</div></div>':'<h3>Chapter '+m.ch+' • '+chapters[m.ch-1]+'</h3><p dir="rtl">'+(wasReplay?'تدريب مستقل. ما تكرّر أي قيد في شركتك.':m.id===2?'جاهزة تشوفين مقرّك يرتفع؟':'ورقة عمل مستقلة. أرصدة شركتك باقية مثل ما هي.')+'</p>')+'<footer><button id="continue" disabled class="gold">'+(wasReplay?(reviewingMid?'رجوع للميد':'رجوع للمدينة'):state.delivery?delivery[m.id][1]:m.id===2?'ابني المقر':'كمّلي الرحلة')+' ‹</button></footer></section></div>')
+ party()
  if(m.tx)m.tx.forEach((_,i)=>tone(385+i*110,.16,.04,i*.44));tone(880,.3,.05,delay)
  setTimeout(()=>{let btn=$('continue');if(!btn)return;btn.disabled=false;btn.onclick=()=>{writing=false;modal.close();if(wasReplay){if(trialStart)return exitDemo();replay=null;if(reviewingMid)return midHub(reviewingMid);return}
  if(state.delivery&&!wasManual){stats();speak();if(dist(hero,target())>2.35)faceGoal();oldAction='';return}
@@ -251,7 +256,7 @@ window.addEventListener('pagehide',save)
 $('giftIcon').innerHTML=wrapped();initGifts()
 buildLevel=built();if(state.spot&&dist(hero,target())>2.35)faceGoal();stats();$('player').textContent=state.name;speak()
 function openRoute(){
- if(conversation||arc||production||writing||reader.open||trialStart)return
+ if(race||conversation||arc||production||writing||reader.open||trialStart)return
  const route=location.hash.slice(1)
  if(route==='mada')return startDemo()
  if(route==='final')finalHub()

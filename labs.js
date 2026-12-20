@@ -2,7 +2,7 @@
 // shows the journal entry live, then sets a small goal. Reaching the goal opens the next lab; the last one ends with a recap.
 (()=>{
 const K=window.LK,{ic,fmt,ar,esc,sfx,P,savep}=K
-P.labs=P.labs||{}
+P.labs=P.labs||{};P.labWins=P.labWins||{}
 const D=(k,l,min,max,step,v,mul=1,u='')=>({k,l,min,max,step,v,mul,u})
 const B=(l,v,m)=>[l,v,m]
 const R=(a,dr,cr)=>[a,dr,cr]
@@ -11,20 +11,20 @@ const LABS=[
 // 1 Foundations
 [
  {t:'Accounting Equation',intro:'أي شركة تمشي على معادلة وحدة: اللي تملكه (Assets) ينقسم بين اللي عليك للناس (Liabilities) واللي لأصحاب الشركة (Equity). حرّكي Assets و Liabilities وشوفي Equity تتغير لحالها.',f:'Assets = Liabilities + Equity',
-  d:[D('a','Assets Assets',0,20000,500,9000,1,'$'),D('l','Liabilities Liabilities',0,20000,500,4000,1,'$')],goal:'خلّي Equity يساوي 7,000',ok:v=>v.a-v.l===7000,
-  out:v=>({bars:[B('Assets',v.a,20000),B('Liabilities',v.l,20000),B('Equity',Math.max(0,v.a-v.l),20000)],rows:[],why:v.a<v.l?'Liabilities أكبر من Assets: الشركة صافيها بالسالب.':'Equity = '+fmt(v.a)+' − '+fmt(v.l)+' = '+fmt(v.a-v.l)})},
+  d:[D('a','Assets',0,20000,500,9000,1,'$'),D('l','Liabilities',0,20000,500,4000,1,'$')],goal:'خلّي Equity يساوي 7,000',ok:v=>v.a-v.l===7000,
+  out:v=>({bars:[B('Assets',v.a,20000),B('Liabilities',v.l,20000),B('Equity',v.a-v.l,20000)],rows:[],why:v.a<v.l?'Liabilities أكبر من Assets: الشركة صافيها بالسالب.':'Equity = '+fmt(v.a)+' − '+fmt(v.l)+' = '+fmt(v.a-v.l)})},
  {t:'Owner Investment',intro:'لما المالكة تحط فلوس في الشركة مقابل أسهم، يزيد Cash (Asset) ويزيد Common Stock (حقوق ملاك). ما صار ربح ولا Revenue، بس تمويل.',f:'Dr Cash  ·  Cr Common Stock',
   d:[D('x','مبلغ الاستثمار (بالألف)',0,100,5,0,1000,'$')],goal:'استثمري 30,000',ok:v=>v.x===30000,
   out:v=>({bars:[B('Cash',v.x,100000),B('Common Stock',v.x,100000),B('Revenue',0,100000)],rows:v.x?[R('Cash',v.x,0),R('Common Stock',0,v.x)]:[],why:v.x?'الطرفين يزيدون بنفس المبلغ والمعادلة تبقى متوازنة.':'حرّكي المبلغ وشوفي القيد.'})},
  {t:'Net Income & Retained Earnings',intro:'الربح = Revenues − Expenses. وبعدين ننقله لـRetained Earnings Retained Earnings، وننقص منه Dividends (Dividends) اللي طلعت للملاك.',f:'RE = Net income − Dividends',
-  d:[D('r','Revenues Revenues',0,10000,250,8000,1,'$'),D('e','Expenses Expenses',0,10000,250,4000,1,'$'),D('dv','Dividends Dividends',0,3000,100,0,1,'$')],goal:'خلّي Net income = 3,000 و RE = 2,500',ok:v=>v.r-v.e===3000&&v.r-v.e-v.dv===2500,
+  d:[D('r','Revenues',0,10000,250,8000,1,'$'),D('e','Expenses',0,10000,250,4000,1,'$'),D('dv','Dividends',0,3000,100,0,1,'$')],goal:'خلّي Net income = 3,000 و RE = 2,500',ok:v=>v.r-v.e===3000&&v.r-v.e-v.dv===2500,
   out:v=>({bars:[B('Revenues',v.r,10000),B('Expenses',v.e,10000),B('Net income',Math.max(0,v.r-v.e),10000),B('Retained earnings',Math.max(0,v.r-v.e-v.dv),10000)],rows:[],why:'Net income = '+fmt(v.r)+' − '+fmt(v.e)+' = '+fmt(v.r-v.e)+'. بعد Dividends: '+fmt(v.r-v.e-v.dv)})}
 ],
 // 2 Transactions
 [
  {t:'T-Account: Cash',intro:'حساب الـCash على شكل حرف T: اليسار Debit والمدخل يزيده، واليمين Credit والمخرج ينقصه. الرصيد هو الفرق بينهم.',f:'Balance = Debits − Credits',
   d:[D('dr','Debits (فلوس دخلت)',0,2000,100,0,1,'$'),D('cr','Credits (فلوس طلعت)',0,2000,100,0,1,'$')],goal:'خلّي Debits = 900 و Credits = 300',ok:v=>v.dr===900&&v.cr===300,
-  out:v=>({bars:[B('Debits',v.dr,2000),B('Credits',v.cr,2000),B('Balance (Dr)',Math.max(0,v.dr-v.cr),2000)],rows:[],why:'الرصيد = '+fmt(v.dr)+' − '+fmt(v.cr)+' = '+fmt(v.dr-v.cr)+(v.dr>=v.cr?' Dr':' Cr')})},
+  out:v=>({bars:[B('Debits',v.dr,2000),B('Credits',v.cr,2000),B(v.dr>=v.cr?'Balance (Dr)':'Balance (Cr)',Math.abs(v.dr-v.cr),2000)],rows:[],why:'الرصيد = '+fmt(v.dr)+' − '+fmt(v.cr)+' = '+fmt(v.dr-v.cr)+(v.dr>=v.cr?' Dr':' أي '+fmt(v.cr-v.dr)+' Cr')})},
  {t:'Buy Supplies on Account',intro:'نشتري مستلزمات والمورّد يصبّر علينا: يزيد Asset Supplies بالـDebit، ويزيد علينا Liability Accounts Payable بالـCredit. ما دفعنا Cash ولا استهلكنا شي.',f:'Dr Supplies  ·  Cr Accounts Payable',
   d:[D('x','قيمة الطلب (بالمئة)',0,50,1,0,100,'$')],goal:'اشتري مستلزمات بـ 2,500',ok:v=>v.x===2500,
   out:v=>({bars:[B('Supplies',v.x,5000),B('Accounts Payable',v.x,5000),B('Cash',0,5000)],rows:v.x?[R('Supplies',v.x,0),R('Accounts Payable',0,v.x)]:[],why:'Cash ثابت: الشراء بالآجل.'})},
@@ -62,11 +62,11 @@ const LABS=[
   d:[D('x','علب نبيعها',0,10,1,0)],goal:'بيعي 8 علب',ok:v=>v.x===8,
   out:v=>{const c=10*Math.min(5,v.x)+14*Math.max(0,v.x-5);return {bars:[B('COGS',c,120),B('Ending Inventory',120-c,120)],rows:v.x?[R('Cost of Goods Sold',c,0),R('Merchandise Inventory',0,c)]:[],why:'بعد الخامسة تتغير التكلفة من 10 إلى 14.'}}},
  {t:'LIFO',intro:'LIFO عكس FIFO: آخر داخل أول خارج. التكلفة تطلع من أحدث دفعة (14) أول، وبعدين الأقدم.',f:'COGS = newest costs first',
-  d:[D('x','علب نبيعها',0,10,1,0)],goal:'بيعي 8 علب ولاحظي الفرق عن FIFO (100)',ok:v=>v.x===8,
-  out:v=>{const c=14*Math.min(5,v.x)+10*Math.max(0,v.x-5);return {bars:[B('COGS',c,120),B('Ending Inventory',120-c,120)],rows:v.x?[R('Cost of Goods Sold',c,0),R('Merchandise Inventory',0,c)]:[],why:'نفس البيع بس COGS أكبر لأن الأسعار طالعة.'}}},
+  d:[D('x','علب نبيعها',0,10,1,0)],goal:'بيعي 8 علب. قارني تكلفة LIFO مع $92 في FIFO',ok:v=>v.x===8,
+  out:v=>{const c=14*Math.min(5,v.x)+10*Math.max(0,v.x-5);return {bars:[B('COGS',c,120),B('Ending Inventory',120-c,120)],rows:v.x?[R('Cost of Goods Sold',c,0),R('Merchandise Inventory',0,c)]:[],why:'نبدأ بـ $14. عند بيع 8 قطع، COGS = 5 × 14 + 3 × 10 = $100.'}}},
  {t:'Inventory Turnover',intro:'كم مرة بدّلتي مخزونك في السنة؟ نقسم تكلفة المباع على متوسط Inventory. كل ما زاد الرقم، البضاعة تتصرف أسرع.',f:'Turnover = COGS ÷ Average inventory',
   d:[D('c','COGS',0,40000,1000,20000,1,'$'),D('a','Average Inventory',1000,20000,500,5000,1,'$')],goal:'خلّي الدوران = 4 مرات',ok:v=>Math.abs(v.c/v.a-4)<.01,
-  out:v=>({bars:[B('COGS',v.c,40000),B('Avg inventory',v.a,40000),B('Turnover (×)',+(v.c/v.a).toFixed(2),12)],rows:[],why:'الدوران = '+(v.c/v.a).toFixed(2)+'، يعني كل '+Math.round(365/(v.c/v.a))+' يوم تقريبًا.'})}
+  out:v=>({bars:[B('COGS',v.c,40000),B('Avg inventory',v.a,40000),B('Turnover (×)',+(v.c/v.a).toFixed(2),12)],rows:[],why:!v.c?'ما فيه مبيعات بتكلفة موجبة، ما نقدر نحسب الأيام.':'الدوران = '+(v.c/v.a).toFixed(2)+'، يعني كل '+Math.round(365/(v.c/v.a))+' يوم تقريبًا.'})}
 ],
 // 6 Cash control
 [
@@ -213,7 +213,7 @@ X(9,[
 let S=null
 const val=()=>Object.fromEntries(S.lab.d.map(x=>[x.k,S.v[x.k]*x.mul]))
 function open(ch,i){
- const done=P.labs[ch]||0
+ const first=LABS[ch-1].findIndex((_,k)=>!P.labWins[ch+'-'+k]),done=first<0?LABS[ch-1].length:first
  S={ch,i:i===undefined?Math.min(done,LABS[ch-1].length):i,v:{},met:{}}
  K.view={name:'lab',ch}
  start()
@@ -224,12 +224,12 @@ function start(){
  S.lab=labs[S.i];S.v={};S.lab.d.forEach(x=>S.v[x.k]=x.v);S.hit=false
  render()
 }
-function dots(){return '<div class="dots" aria-hidden="true">'+LABS[S.ch-1].map((_,k)=>'<i class="'+(k<S.i||(P.labs[S.ch]||0)>k?'ok':k===S.i?'on':'')+'"></i>').join('')+'<i class="q'+(S.i>=LABS[S.ch-1].length?' on':'')+'"></i></div>'}
+function dots(){return '<div class="dots" aria-hidden="true">'+LABS[S.ch-1].map((_,k)=>'<i class="'+(P.labWins[S.ch+'-'+k]?'ok':k===S.i?'on':'')+'"></i>').join('')+'<i class="q'+(S.i>=LABS[S.ch-1].length?' on':'')+'"></i></div>'}
 function render(){
  const L=S.lab,n=LABS[S.ch-1].length
  const ctl=L.d.map(x=>'<div class="dl"><label for="d_'+x.k+'">'+x.l+' <output id="o_'+x.k+'" dir="ltr"></output></label><div class="dial" dir="ltr"><button onclick="LABS.step(\''+x.k+'\',-1)" aria-label="أقل">−</button><input id="d_'+x.k+'" type="range" min="'+x.min+'" max="'+x.max+'" step="'+x.step+'" value="'+S.v[x.k]+'" oninput="LABS.set(\''+x.k+'\',this.value)"><button onclick="LABS.step(\''+x.k+'\',1)" aria-label="أكثر">+</button></div></div>').join('')
  const body=dots()+'<article class="lcard lbx"><small>Lab '+ar(S.i+1)+' من '+ar(n)+'</small><h3 dir="ltr">'+esc(L.t)+'</h3><p class="intro">'+L.intro+'</p><div class="formula" dir="ltr">'+esc(L.f)+'</div>'+
-  '<div class="try">'+ic('flask',16)+' يلا جرّبي: حرّكي الأرقام وشوفي وش يصير</div>'+ctl+'<div id="lo"></div><div id="goal" class="goal"></div></article>'+
+  '<div class="try">'+ic('flask',16)+' يلا جرّبي: حرّكي الأرقام وشوفي وش يصير</div>'+ctl+'<div id="lo"></div><div id="labGoal" class="goal"></div></article>'+
   '<button class="go" id="nx" onclick="LABS.next()"></button>'
  K.shell('Numbers Lab',K.ISLANDS[S.ch-1][0]+' · '+ar(S.i+1)+' / '+ar(n),body,'labv')
  upd(true)
@@ -239,13 +239,16 @@ function upd(first){
  L.d.forEach(x=>{const o=document.getElementById('o_'+x.k);if(o)o.textContent=x.u+fmt(S.v[x.k]*x.mul)})
  const r=L.out(v)
  const mx=b=>Math.max(b[2],1)
- document.getElementById('lo').innerHTML='<div class="lbars">'+r.bars.map(b=>'<div class="lb2" dir="ltr"><b>'+esc(b[0])+'</b><span>'+fmt(+(+b[1]).toFixed(2))+'</span><i style="width:'+Math.min(100,Math.max(0,b[1]/mx(b)*100))+'%"></i></div>').join('')+'</div>'+
+ document.getElementById('lo').innerHTML='<div class="lbars">'+r.bars.map(b=>'<div class="lb2" dir="ltr"><b>'+esc(b[0])+'</b><span>'+fmt(+(+b[1]).toFixed(2))+'</span><i style="width:'+Math.min(100,Math.abs(b[1]/mx(b)*100))+'%"></i></div>').join('')+'</div>'+
   (r.rows.length?'<table class="ltab" dir="ltr"><tr><th>Account</th><th>Debit</th><th>Credit</th></tr>'+r.rows.map(x=>'<tr><td class="'+(x[2]&&!x[1]?'cr':'')+'">'+esc(x[0])+'</td><td>'+(x[1]?fmt(+(+x[1]).toFixed(2)):'')+'</td><td>'+(x[2]?fmt(+(+x[2]).toFixed(2)):'')+'</td></tr>').join('')+'</table>':'')+
   '<p class="why">'+(r.why||'')+'</p>'
- const met=L.ok(v),g=document.getElementById('goal'),nx=document.getElementById('nx'),last=S.i===LABS[S.ch-1].length-1
+ const met=L.ok(v),g=document.getElementById('labGoal'),nx=document.getElementById('nx'),last=S.i===LABS[S.ch-1].length-1
  g.className='goal'+(met?' met':'');g.innerHTML=(met?ic('check',18):ic('flask',18))+'<span>الهدف: '+L.goal+'</span>'
  nx.disabled=false;nx.innerHTML=(last?'ملخص المختبر':'المختبر الجاي')+ic('next',18)
- if(met&&!S.hit&&!first){S.hit=true;sfx('good');K.confetti(60,.8);K.banner('طلع معك','الهدف تحقق');K.award(5);P.labs[S.ch]=Math.max(P.labs[S.ch]||0,S.i+1);savep()}
+ if(met&&!S.hit&&!first){
+   const key=S.ch+'-'+S.i;S.hit=true;sfx('good');K.confetti(60,.8);K.banner('كفو! ضبطتي الأرقام','الهدف تحقّق')
+   if(!P.labWins[key]){P.labWins[key]=true;K.award(5);savep()}
+ }
  if(met&&first)S.hit=S.hit||false
 }
 function set(k,x){S.v[k]=+x;const L=S.lab;if(!S.tk||Date.now()-S.tk>70){S.tk=Date.now();sfx('tap')}upd()}
@@ -253,12 +256,13 @@ function step(k,d){const x=S.lab.d.find(q=>q.k===k),nv=Math.min(x.max,Math.max(x
 function next(){S.i++;start();reader.scrollTop=0}
 function recap(){
  const labs=LABS[S.ch-1]
- P.labs[S.ch]=labs.length;savep()
- const body=dots()+'<article class="lcard fin"><div class="big">'+[1,2,3].map(k=>'<span class="on" style="animation-delay:'+k*.18+'s">'+ic('star',46)+'</span>').join('')+'</div><h3>Lab Recap</h3><p>كل اللي جرّبتيه في فصل '+S.ch+' في مكان واحد:</p></article>'+
+ const passed=labs.filter((_,k)=>P.labWins[S.ch+'-'+k]).length
+ P.labs[S.ch]=passed;savep()
+ const body=dots()+'<article class="lcard fin"><div class="big">'+[1,2,3].map(k=>'<span class="'+(passed/labs.length>=k/3?'on':'')+'" style="animation-delay:'+k*.18+'s">'+ic('star',46)+'</span>').join('')+'</div><h3>Lab Recap</h3><p>حقّقتي '+passed+' من '+labs.length+' أهداف في Chapter '+S.ch+'.</p></article>'+
   '<div class="recap">'+labs.map((l,k)=>'<div class="rc"><b dir="ltr">'+esc(l.t)+'</b><div class="formula" dir="ltr">'+esc(l.f)+'</div><button class="ghost" onclick="LABS.open('+S.ch+','+k+')">جرّبيه من جديد</button></div>').join('')+'</div>'+
   '<div class="endbtns"><button class="go" onclick="LN.cmap('+S.ch+')">'+ic('graph',18)+' خريطة المفاهيم</button><button class="ghost" onclick="LN.island('+S.ch+')">رجوع للجزيرة</button></div>'
  K.shell('Lab Recap',K.ISLANDS[S.ch-1][0],body,'labv')
- setTimeout(()=>{sfx('win');K.confetti(120,1.1)},150)
+ if(passed===labs.length)setTimeout(()=>{sfx('win');K.confetti(120,1.1)},150)
 }
 const PM={1:[[],[],[4,5],[7],[0,3],[1],[2],[6]],2:[[],[3],[0],[5,6],[2,1],[],[4]],3:[[],[0,4],[1,6],[2,5],[3],[7],[],[]],4:[[],[],[3],[1],[4,7,0],[],[],[2,5,6]],5:[[4],[3],[0],[5],[2,6],[0],[1,3]],6:[[4],[4],[],[],[0,1,6],[2,3,5],[]],7:[[],[2],[0],[3,4],[5],[1]],8:[[4],[0],[1,3],[2],[5],[6],[]],9:[[],[1],[0,2],[3]]}
 window.LABS={forPart:(c,i)=>(PM[c]||[])[i]||[],open,set,step,next,all:LABS}

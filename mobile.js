@@ -15,12 +15,13 @@ function volumeAt(v){
 }
 function bag(){
  if(arc||conversation||trialStart||production||writing)return
- show(head('شنطتك يا '+escapeText(state.name),'BALANCE CITY')+'<main class="bag"><div class="soundCard">'+portrait(-2,60)+'<div><b>صوت اللعبة <span id="loud">'+(state.sound?state.volume??65:0)+'%</span></b><input id="loudness" dir="ltr" aria-label="مستوى الصوت" type="range" min="0" max="100" value="'+(state.sound?state.volume??65:0)+'" oninput="volumeAt(this.value)"><div id="volNote">سامي يقول جرّبي ترفعين الصوت شوي.</div></div></div><div class="bagGrid">'+[['openBook()','خرائط الفصول'],['mapView()','المراحل'],['reports()','دفاتري'],['album()','هداياي'],['showCrew()','الفريق والملابس'],['help()','كيف ألعب؟'],['modal.close();lobby()','اختيار المسار']].map(([fn,t])=>'<button class="dark" onclick="'+fn+'">'+t+'</button>').join('')+(!exam&&!manual?'<button class="gold" onclick="modal.close();startDemo()">وردية مدى</button>':'')+'</div></main>')
+ show(head('شنطتك يا '+escapeText(state.name),'BALANCE CITY')+'<main class="bag"><div class="soundCard">'+portrait(-2,60)+'<div><b>صوت اللعبة <span id="loud">'+(state.sound?state.volume??65:0)+'%</span></b><input id="loudness" dir="ltr" aria-label="مستوى الصوت" type="range" min="0" max="100" value="'+(state.sound?state.volume??65:0)+'" oninput="volumeAt(this.value)"><div id="volNote">سامي يقول جرّبي ترفعين الصوت شوي.</div></div></div><div class="bagGrid">'+[['openBook()','خرائط الفصول'],['mapView()','المراحل'],['reports()','دفاتري'],['album()','هداياي'],['showCrew()','الفريق والملابس'],['help()','كيف ألعب؟'],['modal.close();lobby()','اختيار المسار']].map(([fn,t])=>'<button class="dark" onclick="'+fn+'">'+t+'</button>').join('')+(!exam&&!manual?'<button class="gold" onclick="modal.close();startDemo()">وردية مدى</button><button class="gold" onclick="raceStart()">سباق الشحنات</button>':'')+'</div></main>')
 }
 function startPath(k){
  unlock();musicFor(-1);$('lobby').hidden=true;document.body.classList.remove('starting')
  if(exam)leaveExam()
  if(k==='final')return finalHub()
+ if(k==='race')return raceStart()
  if(k==='mada')return startDemo()
  if(k==='maps')return openBook()
  if(k==='mid')return midHub(Math.min(3,current().ch))
@@ -30,7 +31,7 @@ function lobby(){
  document.body.classList.add('starting')
  $('lobby').hidden=false
  let prefix='<div class="welcome"><img class="badgeCity" src="badge.svg" alt=""><b dir="ltr" class="wordmark">BALANCE <em>CITY</em></b>'
- $('lobby').innerHTML=prefix+'<div class="welcomeCast">'+portrait(14,75)+portrait(-1,104)+portrait(-2,75)+'</div><h2>وش نذاكر اليوم يا '+escapeText(state.name)+'؟</h2><div class="paths"><button onclick="startPath(\'mid\')"><b>الميد</b><small>CH 1 • 2 • 3</small></button><button onclick="startPath(\'final\')"><b>الفاينل</b><small>4 • 5 • 7 • 8 • 9</small></button></div><button class="gold resumeCity" onclick="startPath(\'story\')">'+(state.idx?'كمّلي القصة':'ابدئي بناء مشروعك')+' · '+(state.idx===steps.length?'تمّت':'Ch '+current().ch+' / '+current().level)+'</button><div class="miniLaunch"><button onclick="startPath(\'maps\')">خرائط ١ – ٩</button><button onclick="startPath(\'mada\')">جرّبي مدى</button></div></div>'
+ $('lobby').innerHTML=prefix+'<div class="welcomeCast">'+portrait(14,75)+portrait(-1,104)+portrait(-2,75)+'</div><h2>وش نذاكر اليوم يا '+escapeText(state.name)+'؟</h2><div class="paths"><button onclick="startPath(\'mid\')"><b>الميد</b><small>CH 1 • 2 • 3</small></button><button onclick="startPath(\'final\')"><b>الفاينل</b><small>4 • 5 • 7 • 8 • 9</small></button></div><button class="gold resumeCity" onclick="startPath(\'story\')">'+(state.idx?'كمّلي القصة':'ابدئي بناء مشروعك')+' · '+(state.idx===steps.length?'تمّت':'Ch '+current().ch+' / '+current().level)+'</button><div class="miniLaunch"><button onclick="startPath(\'maps\')">خرائط ١ – ٩</button><button onclick="startPath(\'mada\')">جرّبي مدى</button><button onclick="startPath(&quot;race&quot;)">سباق الشحنات</button></div></div>'
  paintPortraits()
 }
 function bootCity(){

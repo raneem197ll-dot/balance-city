@@ -98,6 +98,7 @@ function scoreCase(){
  let nxt=round?(round.pos===4?'نتيجة الجولة':'الملف التالي'):m.level===20?'تقدّم الفصل':'المهمة التالية'
  let b=seasonStats(m.ch),earned=giftFor(m,!clean)
  show('<header><strong>'+(clean?'★ من أول محاولة!':'ضبطت معك، نعطيها لفة ثانية')+'<small>CH '+m.ch+' / '+m.level+'    ·    +'+gain+' XP    ·    '+b.solved+' / 20</small></strong><button onclick="openBook('+m.ch+','+m.pg+')">ص '+m.pg+'</button></header>'+bannerFor(m,'exam')+giftBar(earned)+'<div class="spread resultPages"><section class="leaf"><h3>'+m.title+'</h3>'+examAnswer(m)+(m.tx&&m.ex!==m.hint?'<p dir="ltr" class="math">'+m.ex+'</p>':'')+'</section><section class="leaf" dir="rtl"><h3>سامي • ثبّتيها</h3><div class="note">'+m.hint+'</div><p>'+(clean?'كفو يا '+escapeText(state.name)+'! سلسلة المحاولات النظيفة عندك '+season.streak+'.':'حطّيتها لك في «أعيديها». حاولي مرة ثانية من غير التلميح عشان تاخذين النجمة.')+'</p><div class="row"><button class="gold" onclick="nextCase()">'+nxt+' ‹</button>'+(round?'':'<button class="soft" onclick="retryCase()">إعادة التدريب</button><button class="soft" onclick="leaveResults()">قائمة الفصل</button>')+'</div></section></div>')
+ party()
  ;[523,659,784,1047].forEach((f,i)=>tone(f,.21,.05,i*.09))
 }
 function retryCase(){beginCase(cases.findIndex(m=>m.id===exam.id),false)}

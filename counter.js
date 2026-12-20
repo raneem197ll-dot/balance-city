@@ -78,15 +78,15 @@ function grabPaper(){
  if(el&&!el.classList.contains('torn')){
  el.classList.add('torn');tone(210,.074);tone(116,.065,.04,.055);tone(189,.075,.04,.104)
  setTimeout(()=>{if(el.isConnected&&modal.open)grabPaper()},320);return}
- stageTrade('walk');modal.close();oldAction='';lastPos=false;keys={};walk=false;faceGoal();stats()
- $('sami').innerHTML='<b>سامي</b>شوفي المسار الذهبي، اللابتوب بالجهة الثانية.';sayUntil=time+3
+ stageTrade('walk');modal.close();oldAction='';lastPos=false;keys={};joy=[0,0];walk=true;stats()
+ $('sami').innerHTML='<b>سامي</b>يلا للمكتب! بمشّيـك له، وتقدرين توقفين بأي وقت.';sayUntil=time+3
  tone(664,.15);tone(888,.16,.05,.13)
 }
 function scanScreen(){
  let j=journey()
  if(!j||dist(hero,target())>2.35)return
  let d=j.slip
- show(head('مكتب '+escapeText(state.name),d.headline)+'<div class="scanWrap">'+noor('وصلنا! حطّي الورقة في الماسح عشان تنفتح لك شاشة القيود.')+'<div class="scanner" id="scanner"><div><b>Balance OS</b><span>↓</span><strong>حطّي المستند هنا</strong></div></div><button class="miniPaper" id="sheet" aria-label="إدخال المستند في الماسح"><b>'+paperName(d)+'</b><span>'+d.headline+'</span><i></i><i></i><i></i></button><p>اسحبي الورقة للماسح أو اضغطي عليها</p></div>')
+ show(head('مكتب '+escapeText(state.name),d.headline)+'<div class="scanWrap">'+noor('وصلنا! اضغطي على الورقة أو اسحبيها للماسح. بعدها نركّب القيد سوا.')+'<div class="scanner" id="scanner"><div><b>Balance OS</b><span>↓</span><strong>حطّي المستند هنا</strong></div></div><button class="miniPaper" id="sheet" aria-label="إدخال المستند في الماسح"><b>'+paperName(d)+'</b><span>'+d.headline+'</span><i></i><i></i><i></i></button><p><button class="gold" onclick="document.getElementById(&quot;sheet&quot;).click()">امسحي المستند وافتحي اللابتوب</button></p></div>')
  let slot=$('scanner')
  dragTarget($('sheet'),slot,()=>{
   if(journey()!==j)return

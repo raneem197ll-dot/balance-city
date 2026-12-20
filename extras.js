@@ -4,21 +4,6 @@
 const $$=id=>document.getElementById(id)
 const strip=s=>String(s).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()
 const on=()=>(typeof state!=="undefined"?state.sound!==false:true)
-let voice=null
-function pick(){
- if(!window.speechSynthesis)return null
- const vs=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang))
- return vs.find(v=>/saudi|SA/i.test(v.lang+v.name))||vs.find(v=>/Majed|Tarik|Maged/i.test(v.name))||vs[0]||null
-}
-if(window.speechSynthesis){speechSynthesis.onvoiceschanged=()=>{voice=pick()};voice=pick()}
-// Each character gets their own pitch/rate so they do not all sound the same.
-const FEMALE=/مها|جود|سارة|نورة|لمى|ريم|هند|دانة|لولوة|أم/
-const PROFILE={sami:{pitch:.78,rate:.98},f:{pitch:1.45,rate:1.02}}
-function profile(name){
- if(name==='سامي')return PROFILE.sami
- const h=[...name].reduce((a,c)=>a+c.charCodeAt(0),0)
- return FEMALE.test(name)?{pitch:1.3+(h%4)*.07,rate:.98+(h%3)*.03}:{pitch:.8+(h%5)*.08,rate:.92+(h%4)*.04}
-}
 function say(){}
 function hush(){}
 window.CHAR={say,hush}
@@ -48,7 +33,7 @@ const LINES=[
  ['وش أخبارك اليوم؟','الحمد لله، الحساب متوازن!'],['شفت الفاتورة الجديدة؟','إي والله، الخصم 2/10 ما يتفوّت.'],
  ['القهوة علي اليوم','لا لا، سجّلها على الحساب.'],['تأخرت الشحنة','قلت لك ركّزوا على الـFOB.'],
  ['كم رصيد الصندوق؟','مئتين بالضبط، ما نقص ريال.'],['الإيجار مدفوع مقدّم؟','إي، وينزل شهر بشهر.'],
- ['الأسبوع الجاي الجرد','يا ساتر، جهّز الأرقام من الحين.'],['سمعت عن الإمبراطورة؟','يقولون قيوده ما تغلط أبد.'],
+ ['الأسبوع الجاي الجرد','يا ساتر، جهّز الأرقام من الحين.'],['سمعت عن الإمبراطورة؟','يقولون قيودها ما تغلط أبد.'],
  ['وين الدفتر حقي؟','عند سامي، يراجع الميزان.'],['عندك فكّة؟','ما عندي، بس عندي شيك تحت التحصيل.']
 ]
 let tagEl=document.createElement('div');tagEl.id='chat';tagEl.hidden=true;document.body.appendChild(tagEl)
@@ -57,10 +42,11 @@ function frame(now){
  requestAnimationFrame(frame)
  try{
   if(typeof crowd==='undefined'||typeof hero==='undefined'||document.hidden)return
+  if(race||conversation||arc||walk||hero.speed>.08||modal.open||reader.open||!$('lobby').hidden||document.querySelector('dialog[open]')){chat=null;tagEl.hidden=true;nextAt=now+3700;return}
   if(chat){
    const p=chat.who,s=proj(p.x,2.45,p.z)
    if(now>chat.end||s[2]<.4||hero&&Math.hypot(p.x-hero.x,p.z-hero.z)>16){tagEl.hidden=true;if(now>chat.end){chat=null;nextAt=now+8000+Math.random()*7000}else chat=null}
-   else{tagEl.hidden=false;tagEl.style.left=s[0]+'px';tagEl.style.top=s[1]+'px'
+   else{tagEl.hidden=false;tagEl.style.left=clamp(s[0]*innerWidth/W,92,innerWidth-92)+'px';tagEl.style.top=(s[1]*innerHeight/H)+'px'
     if(now>chat.swap&&chat.step===0){chat.step=1;chat.who=chat.other;tagEl.textContent=chat.l[1];say(chat.l[1],chat.n[1],.45)}}
    return
   }
@@ -99,25 +85,12 @@ function startAmbience(){
 addEventListener('pointerdown',()=>{startAmbience();if(ac&&ac.state==='suspended')ac.resume()},{once:false,passive:true})
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()})
 
-let cur=null
-function speakClip(name,host){
- try{if(cur){cur.pause();cur=null}
-  if(!on())return
-  const a=new Audio('audio/'+name+'.mp3');cur=a
-  const old=host.querySelector('.sami');if(old)old.remove()
-  const d=document.createElement('div');d.className='sami talking'
-  d.innerHTML=(typeof portrait==='function'?'<span class="pt">'+portrait(-2,54)+'</span>':'')+'<span class="bars"><i></i><i></i><i></i><i></i><i></i></span><b>سامي</b>'
-  host.insertBefore(d,host.firstChild.nextSibling||null)
-  a.onended=()=>d.classList.remove('talking');a.play().catch(()=>d.classList.remove('talking'))
-  host.addEventListener('close',()=>{try{a.pause()}catch{}},{once:true})
- }catch{}
-}
 /* ----- invoice viewer: lifts off the table and follows the pointer ----- */
 const _zd=window.zoomDocument
 if(_zd)window.zoomDocument=function(){
  const r=_zd.apply(this,arguments),v=$$('docview')
  try{
-  speakClip('invoice',v)
+
   const bill=v.querySelector('.bill');if(bill){bill.classList.add('lift');if(!v.querySelector('.stampHint')){const s=document.createElement('div');s.className='stampHint';s.textContent='ORIGINAL';bill.appendChild(s)}}
   if(!v.dataset.tilt){v.dataset.tilt=1
    v.addEventListener('pointermove',e=>{const b=v.querySelector('.bill');if(!b)return;const R=b.getBoundingClientRect(),x=(e.clientX-R.left)/R.width-.5,y=(e.clientY-R.top)/R.height-.5
@@ -133,7 +106,7 @@ const CHRON=[
  ['Balance City','كانت المدينة تمشي على ميزان واحد، وفي ليلة وحدة انطفت تسع فوانيس وانخبصت الدفاتر.'],
  ['سامي','أنا سامي، حارس الدفاتر. المدينة ما ترجع تتوازن إلا إذا فهمتي حساباتها فصل ورا فصل.'],
  ['تسع جزر','كل جزيرة فيها فصل من ACCT203. تكملين دروسها وتحلين خريطة المفاهيم وتجرّبين مختبر الأرقام، وينوّر فانوسها.'],
- ['الإمبراطورة','لما تنوّر الفوانيس التسعة، تنرجع المدينة كلها لك يا إمبراطورة. يلا نبدأ؟']
+ ['الإمبراطورة','لما تنوّر الفوانيس التسعة، ترجع المدينة كلها لك يا إمبراطورة. يلا نبدأ؟']
 ]
 function chronicle(){
  if(localStorage['bc-chron'])return
@@ -144,7 +117,7 @@ function chronicle(){
   d.querySelector('.sk').onclick=()=>{localStorage['bc-chron']=1;hush();d.close();d.remove()}}
  document.body.appendChild(d);draw();d.showModal()
 }
-addEventListener('load',()=>setTimeout(chronicle,900))
+addEventListener('load',()=>setTimeout(()=>{if(!$('lobby').hidden&&!document.querySelector('dialog[open]'))chronicle()},900))
 window.CHRON_OPEN=()=>{localStorage.removeItem('bc-chron');chronicle()}
 })()
 
@@ -153,10 +126,10 @@ window.CHRON_OPEN=()=>{localStorage.removeItem('bc-chron');chronicle()}
  let was=lb.hidden
  new MutationObserver(()=>{
   if(lb.hidden&&!was&&lb.innerHTML){
-   const g=lb.cloneNode(true);g.hidden=false;g.style.cssText='position:fixed;inset:0;z-index:40;pointer-events:none'
+   const g=lb.cloneNode(true);g.hidden=false;g.inert=true;g.setAttribute("aria-hidden","true");g.style.cssText='position:fixed;inset:0;z-index:40;pointer-events:none'
    document.body.appendChild(g)
    g.animate([{opacity:1},{opacity:0}],{duration:300}).onfinish=()=>g.remove()
-   try{if(on()){const a=new Audio('audio/start.mp3');a.volume=.9;a.play().catch(()=>{})}}catch{}
+
   }
   was=lb.hidden
  }).observe(lb,{attributes:true,attributeFilter:['hidden']})

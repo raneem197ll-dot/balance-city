@@ -18,6 +18,7 @@ function shade(c,k){let key=c+k;if(swatch[key])return swatch[key];let n=parseInt
  return swatch[key]='rgb('+[n>>16,n>>8&255,n&255].map((v,i)=>Math.round(k<1?v*k+[2,1,7][i]:v+(255-v)*(k-1))).join(',')+')'}
 function actor(p,id,c=ctx,portrait=false,preview=false){
  const base=actorInfo(id),{skin,top,leg,hair,style,glasses}=base,mine=id===-1,named=mine||!!people[id]
+ if(mine&&!portrait)return drawPlayer(p,c,base)
  const h=base.height,spd=portrait?0:p.speed,step=p.step||0,run=sin(step)*spd,hop=p.y||0,moving=spd>.12
  const near=portrait||cam(p.x,1,p.z)[2]<12,rich=near&&named
  const singing=(conversation&&conversation.speaker===id&&time<conversation.until)||(!conversation&&id===-2&&time<sayUntil&&hero.speed<.5&&!modal.open)

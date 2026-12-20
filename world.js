@@ -107,26 +107,43 @@ function palm(x,z,i){
 }
 function bench(x,z){box(x,.4,z,.75,.15,2.12,'#b66938');for(let s of [-.85,.85])box(x,0,z+s,.5,.4,.15,'#64343e');box(x+Math.sign(x)*.29,.55,z,.14,.49,2.12,'#d28a4f');flush()}
 function lamp(x,z){box(x,0,z,.34,.3,.34,'#531c27');box(x,.25,z,.105,3.3,.105,'#632733');box(x,3.42,z,.45,.54,.45,'#fff4b9');box(x,3.92,z,.6,.13,.61,'#57252f');box(x,4,z,.3,.22,.3,'#22593e');flush()}
+let aim=null,scanArrival=null
 function move(p,dx,dz,v,dt){
- let l=hyp(dx,dz);p.speed=lerp(p.speed,l>.03?1:0,1-Math.exp(-dt*16))
- if(l<.03)return;let r=Math.min(v*dt,l)/l
- p.a+=delta(p.a,Math.atan2(dx,-dz))*(1-Math.exp(-dt*18));p.x=clamp(p.x+dx*r,-6.98,6.98);p.z=clamp(p.z+dz*r,-50,17)
- for(let z=-40;z<=8;z+=12)if(Math.abs(p.z-z)<1.12&&Math.abs(p.x)>5.25)p.x=Math.sign(p.x)*5.25
- p.step+=v*dt*2.87
+ const l=hyp(dx,dz),active=l>.03,player=p===hero
+ const turn=active?delta(p.a,Math.atan2(dx,-dz)):0
+ const da=clamp(turn*(1-Math.exp(-dt*(player?13:16))),-10*dt,10*dt)
+ p.turnRate=lerp(p.turnRate||0,da/dt*.1,1-Math.exp(-dt*15))
+ p.a+=da
+ let x=p.x,z=p.z
+ if(active){
+  const r=Math.min(v*dt*(player?1-.64*Math.min(1,Math.abs(turn)/pi):1),l)/l
+  p.x=clamp(x+dx*r,-6.98,6.98);p.z=clamp(z+dz*r,-50,17)
+  for(let q=-40;q<=8;q+=12)if(Math.abs(p.z-q)<1.12&&Math.abs(p.x)>5.25){
+    if(Math.abs(z-q)>=1.12)p.z=q+Math.sign(z-q)*1.121
+    else p.x=Math.sign(p.x)*5.25
+  }
+ }
+ const travel=hyp(p.x-x,p.z-z)
+ p.speed=lerp(p.speed,Math.min(1,travel/Math.max(dt*3,.0001)),1-Math.exp(-dt*17))
+ if(!p.y)p.step+=travel*(player?2.55:2.87)
 }
-function faceGoal(){yaw+=delta(yaw,dir(hero,target()));pitch=.26}
-function leap(){if(hero.y<=0){hero.v=5.4;tone(530,.085)}}
+
+function faceGoal(){aim=dir(hero,target())}
+function leap(){if(!race&&hero.y<=0){hero.v=5.4;tone(530,.085)}}
 let lastStep=0,prevDistance=0
 function update(dt){
+ if(race)return raceUpdate(dt)
  if(conversation)return
  const g=conversation?.obj||(arc?arc.obj:target()),k=(...a)=>a.some(q=>keys[q])?1:0
  if(!arc&&!production){
  let u=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft')+joy[0],f=k('KeyW','ArrowUp')-k('KeyS','ArrowDown')-joy[1],speed=keys.ShiftLeft?8:5
- yaw+=dt*2.1*(k('KeyX')-k('KeyZ'));if(hyp(u,f)>.04)walk=false
+ yaw+=dt*2.1*(k('KeyX')-k('KeyZ'));if(hyp(u,f)>.06){walk=false;aim=null;scanArrival=null}
+ if(walk||k('KeyX','KeyZ'))aim=null
+ if(aim!=null){yaw+=delta(yaw,aim)*(1-Math.exp(-dt*6));pitch=lerp(pitch,.26,1-Math.exp(-dt*7));if(Math.abs(delta(yaw,aim))<.005)aim=null}
  if(walk){let dest=g;if(Math.abs(g.z-hero.z)>3&&Math.abs(hero.x)>4.6)dest={x:Math.sign(hero.x)*3.85,z:hero.z+Math.sign(g.z-hero.z)*1.6}
  else if(Math.abs(g.z-hero.z)>4)dest={x:g.s*3.8,z:g.z+Math.sign(hero.z-g.z)*2.5}
  yaw+=delta(yaw,dir(hero,dest))*(1-Math.exp(-4*dt));pitch=lerp(pitch,.255,dt*4)
- move(hero,dest.x-hero.x,dest.z-hero.z,7.6,dt);if(dist(g,hero)<1.5){walk=false;hero.a=dir(hero,g);tone(830,.1)}
+ move(hero,dest.x-hero.x,dest.z-hero.z,7.6,dt);if(dist(g,hero)<1.5){walk=false;tone(830,.1);if(carrying()&&journey().stage==="walk")scanArrival=journey()}
  }else move(hero,(cos(yaw)*u+sin(yaw)*f)*3,(sin(yaw)*u-cos(yaw)*f)*3,speed*Math.min(1,hyp(u,f)),dt)
  if(hero.speed>.6&&time-lastStep>.28&&hero.y===0){lastStep=time;tone(90,.045,.028)}
  hero.v-=14*dt;hero.y=Math.max(0,hero.y+hero.v*dt);if(!hero.y)hero.v=0
@@ -151,7 +168,19 @@ function update(dt){
  p.x=p.xx=lerp(p.xx,goal.x,Math.min(1,dt*3/Math.max(.35,d)));p.z=p.zz=lerp(p.zz,goal.z,Math.min(1,dt*3/Math.max(.35,d)))}
  }
 }
+// Fade the finished character, never its eyes and limbs separately.
+const fadeTile=document.createElement("canvas"),fadePen=fadeTile.getContext("2d")
+function fadeActor(p,id,alpha){
+ const [x,y,d]=proj(p.x,1.12,p.z),r=Math.ceil(1.85*F/d)
+ let size=Math.min(640,Math.ceil(r/16)*32)
+ if(fadeTile.width!==size)fadeTile.width=fadeTile.height=size
+ fadePen.clearRect(0,0,size,size)
+ fadePen.save();fadePen.scale(size/(2*r),size/(2*r));fadePen.translate(r-x,r-y)
+ actor(p,id,fadePen);fadePen.restore()
+ ctx.globalAlpha=alpha;ctx.drawImage(fadeTile,x-r,y-r,2*r,2*r);ctx.globalAlpha=1
+}
 function render(dt){
+ if(race)return raceRender()
  let h=hero,g=conversation?.obj||(arc?arc.obj:target()),a=yaw,b=pitch,v=zoom,tx=h.x,tz=h.z,ty=1.37+h.y*.21
  if(!$('lobby').hidden){a+=.15*sin(time*.4);b=.21;v=7.5}
  if(arc){
@@ -167,10 +196,18 @@ function render(dt){
   tx=lerp(tx,g.s*5.62,f);tz=lerp(tz,g.z,f);ty=lerp(ty,innerWidth<620?.61:.88,f)
  }
  if(production){a=pi/2;b=.42;v=7.1;tx=5.6;tz=target().z;ty=1.17}
- if(!arc&&!production&&!conversation&&Math.abs(tx)>3.6&&sin(a)*tx<0)ty+=.27
+ if(!arc&&!production&&!conversation){
+  // Pull in and lift the boom gradually along a wall. Preserve the projected size.
+  let side=Math.max(0,-sin(a)*tx),wall=clamp((side-1.85)/5.2,0,1)
+  wall*=wall*(3-2*wall)
+  ty+=wall*.08;b=lerp(b,Math.max(.59,b),wall)
+  v=lerp(v,Math.max(4.45,v*.78),wall)
+ }
  ca=cos(a);sa=sin(a);ct=cos(b);st=sin(b)
- let maxV=(7.68+Math.sign(sa)*tx)/Math.max(.001,Math.abs(sa)*ct);v=Math.min(v,Math.max(2.16,maxV))
- if(v<3.35){b=Math.max(b,.73);st=sin(b);ct=cos(b);v=3.42;ty=1.26}
+ if(arc||production||conversation){
+   let maxV=(7.68+Math.sign(sa)*tx)/Math.max(.001,Math.abs(sa)*ct)
+   v=Math.min(v,Math.max(3.55,maxV))
+ }
  CX=tx-sa*v*ct;CZ=tz+ca*v*ct;CY=ty+v*st+.61
  F=Math.min(H*.91,Math.max(W*.81,H*.52))
  let cameraKey=[W,H,CX,CY,CZ,a,b,roof,brand(),sites[0].c,product()].join('/')
@@ -179,7 +216,7 @@ function render(dt){
  else{sky();street()}
  let env=[],moving=[]
  function push(list,x,z,r,fn,y=1){let p=cam(x,y,z);if(p[2]+r<.15||Math.abs(p[0])>(p[2]+r)*W*.5/F+r)return;list.push([p[2],fn])}
- if(!cacheHit)for(let o of sites)push(env,o.s*10,o.z,8,()=>house(o),3)
+ if(!cacheHit)for(let o of sites)if(o.s*CX<7.55||Math.abs(CZ-o.z)>6.9||o.s*sa>0)push(env,o.s*10,o.z,8,()=>house(o),3)
  if(!cacheHit)for(let s of [-1,1]){for(let i=0;i<7;i++){let x=(i-3)*8,z=s===1?22:-56
  push(env,x,z,6,()=>{let h=6+cos(i*5.51)*3;box(x,0,z,7.9,h,5,['#e99c7c','#e5c587','#75b897'][i%3]);flush();for(let j=0;j<3;j++)for(let y=1;y<h-1.5;y+=2.4)box(x-2+j*2,y,z-s*2.56,1.3,1.55,.2,'#864351');box(x,h,z,8.15,.36,5.5,'#ffe8c9');flush()},3)}}
  function draw(list){list.sort((a,b)=>b[0]-a[0]);for(let [d,fn]of list){fn()}ctx.globalAlpha=1}
@@ -188,7 +225,9 @@ function render(dt){
  if(conversation&&conversation.t>=.62||!arc&&!walk&&hero.speed<.02&&!hero.y){bgContext.drawImage(scene,0,0);previousCamera=cameraKey}
  }
  for(let s of [-1,1])for(let j=-4;j<2;j++){let z=-4+12*j
- if(hyp(CX-s*6.4,CZ-z)<2.5||Math.abs(z-hero.z)>36)continue
+ if(hyp(CX-s*6.4,CZ-z)<2.8||Math.abs(z-hero.z)>36)continue
+ let tree=cam(s*6.4,1.6,z)
+ if(tree[2]<v&&Math.abs(tree[0])<1.35)continue
  push(moving,s*6.4,z,3,()=>palm(s*6.4,z,j),2.6)
  push(moving,s*7.5,z+2.28,2,()=>bench(s*7.5,z+2.28))
  push(moving,s*7.15,z-2.02,2,()=>lamp(s*7.15,z-2.02),2)
@@ -207,10 +246,22 @@ function render(dt){
  }else for(let p of [hero,sami,...crowd]){
   let id=p===hero?-1:p===sami?-2:p.i,dep=cam(p.x,1,p.z)[2]
   if(dep<.7||dep>34||production&&id>=0)continue
-  if(id>=0&&(dist(p,hero)<.85||dist(p,sami)<.77||dep<3.4&&Math.abs(cam(p.x,1,p.z)[0])<1.06))continue
-  if(id>=0&&id<14&&(dist(hero,p)<1.24||crowd.some(q=>q!==p&&(q.i<id||q.i>=14)&&dist(q,p)<.86)))continue
-  oval(p.x-.16,p.z,.51,.29,'#44254330');oval(p.x,p.z,.31,.205,'#3422332c')
-  push(moving,p.x,p.z,1,()=>actor(p,id))
+  let alpha=1
+  if(id!==-1){
+    let between=cam(p.x,1,p.z)
+    let cameraFade=clamp((dep-2.32)/1.85,0,1)
+    let behind=dep<cam(hero.x,1,hero.z)[2]?clamp((Math.abs(between[0])-.35)/.94,0,1):1
+    alpha=Math.min(cameraFade,behind,clamp((dist(p,hero)-.67)/.87,0,1))
+    if(id>=0)alpha=Math.min(alpha,clamp((dist(p,sami)-.63)/.56,0,1))
+    if(id>=0&&id<14)for(let q of crowd)if(q!==p&&(q.i<id||q.i>=14))alpha=Math.min(alpha,clamp((dist(q,p)-.65)/.6,0,1))
+    if(alpha<.03)continue
+  }
+  ctx.globalAlpha=alpha
+  oval(p.x-.12,p.z,.47,.255,'#44254332');oval(p.x,p.z,.285,.172,'#34223332')
+  ctx.globalAlpha=1
+  push(moving,p.x,p.z,1,()=>{if(alpha>.985)actor(p,id)
+   else fadeActor(p,id,alpha)})
+
  }
  for(let j=0;j<state.boxes;j++){let x=6.91,z=-24-j%2*.83;push(moving,x,z,1,()=>{box(x,.04+Math.floor(j/2)*.72,z,.73,.7,.8,'#d59251');box(x,.04+Math.floor(j/2)*.72,z,.76,.714,.15,'#ffe1a4');flush()})}
  if(production||state.machine&&Math.abs(h.z+46)<18)push(moving,6.1,production?g.z:-46,3.4,()=>conveyor(production?g.z:-46))
@@ -245,14 +296,14 @@ function resize(){
  W=scene.width=width;H=scene.height=height;backdrop.width=W;backdrop.height=H;previousCamera=''
 }
 function frames(ms){let dt=Math.min((ms*.001-now)||.016,.55);now=ms*.001
- if(!modal.open&&!reader.open&&!$('goodies').open&&!$('docview').open&&!document.hidden){if(production)dt=Math.min(dt,.16);let n=Math.max(1,Math.ceil(dt/.038));for(let i=0;i<n;i++){time+=dt/n;update(dt/n)}render(dt)}requestAnimationFrame(frames)}
+ if(!modal.open&&!reader.open&&!$('goodies').open&&!$('docview').open&&!document.hidden){dt=Math.min(dt,.11);let n=Math.max(1,Math.ceil(dt/.038));for(let i=0;i<n;i++){time+=dt/n;update(dt/n)}render(dt)}requestAnimationFrame(frames)}
 function startWorld(){
  resize();window.addEventListener('resize',resize)
  if(window.ResizeObserver)new ResizeObserver(resize).observe(scene)
  window.visualViewport?.addEventListener('resize',resize)
  let drag=null,stick=$('joystick')
  scene.onpointerdown=e=>{unlock();drag=[e.clientX,e.clientY,yaw,pitch];scene.setPointerCapture(e.pointerId)}
- scene.onpointermove=e=>{if(!drag||arc||production)return;let dx=e.clientX-drag[0];if(Math.abs(dx)>4)walk=false;yaw=drag[2]-dx*.006;pitch=clamp(drag[3]+(e.clientY-drag[1])*.004,-.07,.79)}
+ scene.onpointermove=e=>{if(!drag||arc||production)return;let dx=e.clientX-drag[0];if(Math.abs(dx)>4){walk=false;aim=null};yaw=drag[2]-dx*.006;pitch=clamp(drag[3]+(e.clientY-drag[1])*.004,-.07,.79)}
  scene.onpointerup=e=>{if(!production&&!arc&&!conversation&&drag&&hyp(drag[0]-e.clientX,drag[1]-e.clientY)<7){let p=proj(sami.x,1.28,sami.z);if(p[2]>0&&hyp(e.clientX-p[0]*innerWidth/W,e.clientY-p[1]*innerHeight/H)<88){banter()}
  else if(!exam&&!done()&&!state.delivery&&!journey()&&resident()>=0&&dist(hero,target())<4){
   let guest=crowd[resident()],pt=proj(guest.x,1.4,guest.z)
@@ -263,7 +314,7 @@ function startWorld(){
  stick.onpointerdown=e=>{unlock();stick.setPointerCapture(e.pointerId);stick.onpointermove(e)}
  stick.onpointermove=e=>{if(!stick.hasPointerCapture(e.pointerId))return;let b=stick.getBoundingClientRect(),x=(e.clientX-b.left-b.width/2)/35,y=(e.clientY-b.top-b.height/2)/35,l=Math.max(1,hyp(x,y));joy=[x/l,y/l];stick.firstChild.style.transform='translate('+joy[0]*32+'px,'+joy[1]*32+'px)'}
  stick.onlostpointercapture=()=>{joy=[0,0];stick.firstChild.style.transform=''}
- window.addEventListener('keydown',e=>{if(!$('lobby').hidden||modal.open||reader.open||$('goodies').open||$('docview').open||arc)return;if(trialStart&&e.code==='Escape')return exitDemo();if(trialStart&&['KeyM','KeyJ','KeyB','KeyR'].includes(e.code))return;if(e.code==='Space'&&document.activeElement?.tagName==='BUTTON')document.activeElement.blur();if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(sceneControl(e))return;unlock();keys[e.code]=true;if(!e.repeat){if(production&&e.code!=='KeyE'){if(e.code==='Escape')$('quitLine').click();return}if(e.code==='Space'){e.preventDefault();leap()}if(e.code==='KeyE')act();if(e.code==='KeyR')finalHub();if(e.code==='KeyM')mapView();if(e.code==='KeyJ')reports();if(e.code==='KeyB')openBook();if(e.code==='KeyF')faceGoal()}})
- window.onkeyup=e=>delete keys[e.code];window.onblur=()=>{keys={};joy=[0,0];walk=false}
+ window.addEventListener('keydown',e=>{if(race)return raceKey(e);if(!$('lobby').hidden||modal.open||reader.open||$('goodies').open||$('docview').open||arc)return;if(trialStart&&e.code==='Escape')return exitDemo();if(trialStart&&['KeyM','KeyJ','KeyB','KeyR'].includes(e.code))return;if(e.code==='Space'&&document.activeElement?.tagName==='BUTTON')document.activeElement.blur();if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(sceneControl(e))return;unlock();keys[e.code]=true;if(!e.repeat){if(production&&e.code!=='KeyE'){if(e.code==='Escape')$('quitLine').click();return}if(e.code==='Space'){e.preventDefault();leap()}if(e.code==='KeyE')act();if(e.code==='KeyR')finalHub();if(e.code==='KeyM')mapView();if(e.code==='KeyJ')reports();if(e.code==='KeyB')openBook();if(e.code==='KeyF')faceGoal()}})
+ window.onkeyup=e=>delete keys[e.code];window.onblur=()=>{if(race)racePause(true);keys={};joy=[0,0];walk=false}
  $('center').onclick=faceGoal;$('jump').onclick=leap;requestAnimationFrame(frames)
 }
