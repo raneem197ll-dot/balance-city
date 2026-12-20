@@ -1,16 +1,16 @@
 // The same joint rig drives the street, close-ups, wardrobe and dialogue portraits.
 const people={
- 19:{name:'نور',job:'الكاشير',skin:'#dd935e',top:'#17625c',leg:'#17273f',style:'scarf',hair:'#17625c',glasses:true,accent:'#16634d',height:1},
- '-2':{name:'سامي',job:'شريكك',skin:'#cd8052',top:'#f19925',leg:'#174361',hair:'#382229',style:'cap',accent:'#08737a',height:1},
- 14:{name:'جود',job:'صاحبة متجر العطور',skin:'#f4b384',top:'#67497f',leg:'#423356',hair:'#bb89cc',style:'scarf',accent:'#87489c',height:.96},
- 15:{name:'نواف',job:'مسؤول التشغيل',skin:'#a96240',top:'#147e92',leg:'#234266',hair:'#2d2026',style:'hardhat',accent:'#005884',height:1.06},
+ 19:{name:'نور',job:'الكاشير',skin:'#dd935e',top:'#15643d',leg:'#40161e',style:'scarf',hair:'#15643d',glasses:true,accent:'#16634d',height:1},
+ '-2':{name:'سامي',job:'شريكك',skin:'#cd8052',top:'#f19925',leg:'#15633c',hair:'#382229',style:'cap',accent:'#057d41',height:1},
+ 14:{name:'جود',job:'صاحبة متجر العطور',skin:'#f4b384',top:'#804864',leg:'#573245',hair:'#ce87ab',style:'scarf',accent:'#9e4672',height:.96},
+ 15:{name:'نواف',job:'مسؤول التشغيل',skin:'#a96240',top:'#119553',leg:'#68212f',hair:'#2d2026',style:'hardhat',accent:'#008442',height:1.06},
  16:{name:'محمّد',job:'المورّد',skin:'#c88257',top:'#ede5d2',leg:'#d7d0bb',hair:'#302128',style:'ghutra',accent:'#a7343d',height:1.08},
- 17:{name:'فيصل',job:'منظّم السوق',skin:'#edac78',top:'#267866',leg:'#43334f',hair:'#472827',style:'curls',accent:'#18604c',height:1.04,glasses:true},
- 18:{name:'مها',job:'المستثمرة',skin:'#b96b4b',top:'#273048',leg:'#191f37',hair:'#bb5940',style:'scarf',accent:'#a53b32',height:1.035,glasses:true}
+ 17:{name:'فيصل',job:'منظّم السوق',skin:'#edac78',top:'#247a4f',leg:'#503241',hair:'#472827',style:'curls',accent:'#18604c',height:1.04,glasses:true},
+ 18:{name:'مها',job:'المستثمرة',skin:'#b96b4b',top:'#49262d',leg:'#38181f',hair:'#bb5940',style:'scarf',accent:'#a53b32',height:1.035,glasses:true}
 }
-const extraPeople=Array.from({length:14},(_,i)=>({name:'',top:['#d26152','#406889','#42a88b','#da9555','#7654a5','#53747e','#d86683'][i%7],leg:['#223554','#564358','#343844'][i%3],style:['short','scarf','curls','bob','short','cap','bob'][i%7],hair:['#43293c','#48576d','#211e2c','#773c2d','#382430'][i%5],skin:['#f5b07f','#a65e3f','#ce875f','#b57258'][i%4],accent:'#325075',height:.86+(i%6)*.04,glasses:i%5===0}))
+const extraPeople=Array.from({length:14},(_,i)=>({name:'',top:['#d26152','#8b3e4e','#42a88b','#da9555','#a7527d','#527f68','#d86683'][i%7],leg:['#55212b','#59424e','#443437'][i%3],style:['short','scarf','curls','bob','short','cap','bob'][i%7],hair:['#43293c','#6e474f','#2c1e21','#773c2d','#382430'][i%5],skin:['#f5b07f','#a65e3f','#ce875f','#b57258'][i%4],accent:'#77303e',height:.86+(i%6)*.04,glasses:i%5===0}))
 function actorInfo(id){
- if(id===-1)return {name:state.name,job:'صاحبة المشروع',skin:state.skin||'#f6b88a',top:state.outfit,leg:'#272841',hair:state.look==='scarf'?state.outfit:state.hair||'#512b3b',style:state.look||'pony',accent:'#983b61',height:.97,glasses:state.glasses}
+ if(id===-1)return {name:state.name,job:'صاحبة المشروع',skin:state.skin||'#f6b88a',top:state.outfit,leg:'#42262c',hair:state.look==='scarf'?state.outfit:state.hair||'#512b3b',style:state.look||'pony',accent:'#983b61',height:.97,glasses:state.glasses}
  return people[id]||extraPeople[id]
 }
 const swatch={}
@@ -69,7 +69,7 @@ function actor(p,id,c=ctx,portrait=false,preview=false){
   line(shoulder,elbow,.107,top,true);line(elbow,wrist,.087,top,true);dot(wrist,.091,.105,skin,0,true)
   if(paperHand){
    let u=at(.54,.50,-.22),v=at(.54,.865,-.245)
-   line(u,v,.124,'#fffef1');for(let d of [.57,.63,.69,.75])line(at(.54,d,-.204),at(.54,d+.008,-.204),.059,d===.75?'#038c79':'#939faf')
+   line(u,v,.124,'#fffef1');for(let d of [.57,.63,.69,.75])line(at(.54,d,-.204),at(.54,d+.008,-.204),.059,d===.75?'#008f48':'#b09298')
   }else if(carry||id===16&&near&&!conversation&&j===1){
    let u=at(.456,.57,-.21),v=at(.456,.79,-.21);line(u,v,.165,'#c67232',true);line(u,v,.036,'#ffdfa4')
   }
@@ -82,7 +82,7 @@ function actor(p,id,c=ctx,portrait=false,preview=false){
    let hip=at(j*.145,.68,0),knee=at(j*.158,.407+lift*.53,-j*run*.127-.055),foot=at(j*.164,.144+lift,-j*run*.243)
    let sole=at(j*.164,.08+lift,-j*run*.243-.058),toe=at(j*.164,.132+lift,-j*run*.243-.08)
    line(hip,knee,.127,leg,true);line(knee,foot,.104,leg,true)
-   dot(sole,.152+Math.abs(sin(turn))*.05,.075,'#b7cada');dot(toe,.146+Math.abs(sin(turn))*.057,.099,'#fffcf3',0,true)
+   dot(sole,.152+Math.abs(sin(turn))*.05,.075,'#dbb6bd');dot(toe,.146+Math.abs(sin(turn))*.057,.099,'#fffcf3',0,true)
    if(near)line(foot,at(j*.164,.16+lift,-j*run*.243-.095),.047,top)
  }
  if(!portrait||preview){
@@ -95,7 +95,7 @@ function actor(p,id,c=ctx,portrait=false,preview=false){
    if(id===19||id===18){line(at(-.19,1.11,-.212),at(-.06,1.11,-.212),.035,'#ffe5a6');dot(at(.15,1.16,-.219),.048,.05,'#ffbd4e',0,true)}
    if(id===14){line(at(.24,1.23,-.15),at(-.25,.77,-.22),.033,'#f6cd92');line(at(-.26,.74,-.27),at(-.05,.74,-.27),.111,'#b24567',true);dot(at(-.15,.74,-.39),.032,.033,'#ffe198')}
    if(mine){for(let j of [-1,1])line(at(.165*j,1.245,-.178),at(j*.088,.923,-.258),.018,'#936038')
-    line(at(-.135,.865,-.255),at(.135,.865,-.255),.098,'#222438',true);dot(at(0,.865,-.35),.094,.096,'#c7d9ee');dot(at(0,.865,-.357),.074,.076,'#182b49');dot(at(-.02,.888,-.36),.026,.024,'#83d4ed')}
+    line(at(-.135,.865,-.255),at(.135,.865,-.255),.098,'#392126',true);dot(at(0,.865,-.35),.094,.096,'#efc6ce');dot(at(0,.865,-.357),.074,.076,'#4a1721');dot(at(-.02,.888,-.36),.026,.024,'#80f0b8')}
    if(id===-2){for(let j of [-1,1])line(at(.084*j,1.249,-.204),at(.1*j,1.045,-.224),.009,'#ffefc1');line(at(-.1,.802,-.222),at(.1,.802,-.222),.054,shade(top,.88))}
   }
   if(mine&&!front){
@@ -137,7 +137,7 @@ function actor(p,id,c=ctx,portrait=false,preview=false){
    }
    if(blinking)line(surface(X-.032,1.64),surface(X+.032,1.64),.011,'#38232b')
    else{
-    dot(q,.052,.071,'#fff5f0');dot(surface(X+.012*sin(id+1.7*time),1.65,.008),.042,.063,id===14?'#542d49':id===19?'#17514b':'#362231')
+    dot(q,.052,.071,'#fff5f0');dot(surface(X+.012*sin(id+1.7*time),1.65,.008),.042,.063,id===14?'#542d49':id===19?'#165234':'#362231')
     if(near&&(mine||id===14||id===19||id===18))curved(surface(X-.042*j,1.689),surface(X+.022*j,1.733),surface(X+.069*j,1.71),.014,'#452132')
     if(near){dot(surface(X-.01,1.671,.01),.015,.018,'#ffffff');dot(surface(X+.007,1.619,.006),.014,.009,'#935244')}
    }
@@ -163,7 +163,7 @@ function actor(p,id,c=ctx,portrait=false,preview=false){
    if(style==='ghutra'){for(let k=0;k<5;k++)line(pt(x-.05,1.805-k*.108,-.084),pt(x+.044,1.75-k*.108,-.084),.022,'#bf3d49')}
   }
   dot(pt(0,1.956,.017),.397,.2,scarf,0,true)
-  if(style==='ghutra'){dot(pt(0,2.039,.03),.416,.118,'#342b38');dot(pt(0,2.097,.02),.331,.068,'#f7e7d0')}
+  if(style==='ghutra'){dot(pt(0,2.039,.03),.416,.118,'#382b32');dot(pt(0,2.097,.02),.331,.068,'#f7e7d0')}
   else if(face>0)curved(pt(-.31,1.482,-.13),pt(-.08,1.162,-.181),pt(.314,1.421,-.161),.094,shade(hair,1.1))
  }else{
   dot(pt(0,1.915,.042),.406,.213,hair,0,true)
@@ -176,7 +176,7 @@ function actor(p,id,c=ctx,portrait=false,preview=false){
    if(style==='curls')for(let n=-2;n<=2;n++)dot(pt(n*.139,2.026-.032*n*n,-.12),.157,.156,hair,n*.22,true)
   }
   if(cap){
-    let hat=style==='cap'?(id===-2?'#08798c':top):'#ffad1b'
+    let hat=style==='cap'?(id===-2?'#058f4a':top):'#ffad1b'
     dot(pt(0,1.992,.015),.425,.24,hat,0,true)
     dot(pt(0,1.89,-.165),.459,.088,shade(hat,.88),0,true)
     if(style==='cap')dot(pt(0,2.213,0),.055,.038,shade(hat,.7))
@@ -184,7 +184,7 @@ function actor(p,id,c=ctx,portrait=false,preview=false){
   }
  }
  if(face>.04)for(const lens of lenses){c.strokeStyle='#392638';c.lineWidth=.015*lens[3];c.beginPath();c.ellipse(lens[0],lens[1],lens[3]*.112*Math.max(.43,face),lens[3]*.097,0,0,2*pi);c.stroke()}
- if(near&&face>.25&&hood){let color=id===14?'#ffe6ac':id===19?'#9ef0dc':'#fdf3fc';for(let j of [-1,1])dot(pt(.309+j*.036,1.465,-.232),.036,.04,color,0,true);dot(pt(.309,1.465,-.252),.026,.028,'#fba331')}
+ if(near&&face>.25&&hood){let color=id===14?'#ffe6ac':id===19?'#9cf2c7':'#fdf3fc';for(let j of [-1,1])dot(pt(.309+j*.036,1.465,-.232),.036,.04,color,0,true);dot(pt(.309,1.465,-.252),.026,.028,'#fba331')}
  if(style==='pony'&&face<=.04)pony()
  c.restore()
 }

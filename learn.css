@@ -178,7 +178,7 @@
 .spread .leaf:first-child .bill:before{content:"";position:absolute;top:-10px;left:50%;width:46px;height:18px;translate:-50% 0;border-radius:4px;background:#e8d49a99;box-shadow:0 1px 3px #0003}
 
 /* warm grading + depth for the 3D world and the learning UI */
-#scene{filter:sepia(.2) saturate(1.12) contrast(1.05)}
+#scene{filter:saturate(1.22) contrast(1.08)}
 body{background:#f1b37a}
 #reader.learn::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0,#ffc94a14,transparent 55%),radial-gradient(ellipse at 50% 120%,#0006,transparent 60%);z-index:1}
 #wsvg .isl .lift{transition:transform .25s ease,filter .25s}
@@ -391,3 +391,5 @@ body{background:#f1b37a}
 .tree .tsvg{width:100%!important;height:100%!important;left:0;top:0}
 .troot{position:relative!important;top:auto!important;align-self:center!important}
 .troot small{color:#2a1913;opacity:.8}.troot b{font-size:22px;word-break:break-word}
+
+#lobby:not([hidden]){background:radial-gradient(ellipse at 51% 30%,#00000000,#2a120c88 80%),linear-gradient(180deg,#2a120c66,#2a120c22 45%,#2a120ccc)!important}

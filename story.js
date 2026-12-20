@@ -78,9 +78,9 @@ side2:[15,'هذي ورديتي الإضافية اللي سجلتيها.','خل�
 }
 const turns={
 0:['brand',['أثر','ومضة'],['أثر','ومضة'],'BRAND! اسم يعيش حتى بعد ما تنتهي الليلة. بنطبعه على المقر.'],
-2:['paint',['نخيل المدينة','غروب المدينة'],['#138c82','#bf5448'],'تم، بعطي الدهّان رقم اللون. شوفي الواجهة بعد ما تجهزين الحسابات.'],
+2:['paint',['نخيل المدينة','غروب المدينة'],['#108f50','#bf5448'],'تم، بعطي الدهّان رقم اللون. شوفي الواجهة بعد ما تجهزين الحسابات.'],
 19:['product',['دروب الحارة','نخل العوالي'],['دروب الحارة','نخل العوالي'],'حجزت لك واجهة العرض. بنحط مجموعة PRODUCT في المقدمة.'],
-48:['ribbon',['شريط ذهبي','شريط بنفسجي'],['#ffcb42','#a47be8'],'خلاص اعتمدناه. شوفي العلبة اللي تمر على السير.']
+48:['ribbon',['شريط ذهبي','شريط بنفسجي'],['#ffcb42','#eb78b2'],'خلاص اعتمدناه. شوفي العلبة اللي تمر على السير.']
 }
 let conversation=null,wardrobe=null,voiceLine='',previewId=0
 const brand=()=>state.brand||'أثر',product=()=>state.productName||'دروب الحارة'
@@ -118,7 +118,7 @@ function setCast(){
  if(briefs[m.id])m.ar=briefs[m.id]
  m.npc=person===-2?-1:person
  }
- sites[0].c=state.paint||'#138c82'
+ sites[0].c=state.paint||'#108f50'
 }
 function chapterLine(m){return episodes[m.ch-1]}
 function currentScene(){return script[current().id]}
@@ -234,7 +234,7 @@ function crewPhoto(){return '<div class="teamBanner">'+[18,14,-2,-1,15,16,17,19]
 function wardrobeOpen(){
  wardrobe={name:state.name,look:state.look||'pony',hair:state.hair||'#512b3b',skin:state.skin||'#f6b88a',outfit:state.outfit,glasses:!!state.glasses}
  const choices=(key,title,values)=>'<h3>'+title+'</h3><div class="wardrobeChoices">'+values.map(([v,label])=>'<button data-part="'+key+'" data-shade="'+v+'" aria-label="'+label+'" title="'+label+'" onclick="dress(this)" class="'+(v.startsWith('#')?'swatch':'soft')+'" style="--color:'+v+'">'+(v.startsWith('#')?'':label)+'</button>').join('')+'</div>'
- show(head('هذي أنتِ','BALANCE CITY • '+brand())+'<main class="dressing"><div class="mirror"><canvas id="lookPreview" width="360" height="520" data-full></canvas><strong id="lookName">'+escapeText(state.name)+'</strong></div><div><label for="name">وش نناديك؟</label><input id="name" maxlength="16" value="'+escapeText(state.name)+'" oninput="wardrobe.name=this.value;refreshLook()">'+choices('look','ستايلك',[['pony','ذيل حصان'],['bob','قصير'],['curls','كيرلي'],['scarf','حجاب']])+choices('skin','البشرة',[['#ffe1c7','فاتحة'],['#f6b88a','خوخي'],['#dd935e','ذهبي'],['#ae694a','قمحي'],['#804432','بني']])+choices('hair','الشعر',[['#271b28','أسود'],['#512b3b','كستنائي'],['#91492e','نحاسي'],['#b57c43','عسلي']])+choices('outfit','اللبس',[['#dc3e73','وردي'],['#127e76','فيروزي'],['#7150a4','بنفسجي'],['#2d5696','أزرق'],['#d77216','برتقالي'],['#292739','فحمي'],['#892f41','عنابي']])+'<div class="teamActions"><button class="soft" id="specs" onclick="wardrobe.glasses=!wardrobe.glasses;refreshLook()">نظارة</button><button class="gold" onclick="rename()">اعتمدي اللوك</button></div></div></main>')
+ show(head('هذي أنتِ','BALANCE CITY • '+brand())+'<main class="dressing"><div class="mirror"><canvas id="lookPreview" width="360" height="520" data-full></canvas><strong id="lookName">'+escapeText(state.name)+'</strong></div><div><label for="name">وش نناديك؟</label><input id="name" maxlength="16" value="'+escapeText(state.name)+'" oninput="wardrobe.name=this.value;refreshLook()">'+choices('look','ستايلك',[['pony','ذيل حصان'],['bob','قصير'],['curls','كيرلي'],['scarf','حجاب']])+choices('skin','البشرة',[['#ffe1c7','فاتحة'],['#f6b88a','خوخي'],['#dd935e','ذهبي'],['#ae694a','قمحي'],['#804432','بني']])+choices('hair','الشعر',[['#271b28','أسود'],['#512b3b','كستنائي'],['#91492e','نحاسي'],['#b57c43','عسلي']])+choices('outfit','اللبس',[['#dc3e73','وردي'],['#0f8148','فيروزي'],['#a64e7a','بنفسجي'],['#992a40','أزرق'],['#d77216','برتقالي'],['#39272a','فحمي'],['#892f41','عنابي']])+'<div class="teamActions"><button class="soft" id="specs" onclick="wardrobe.glasses=!wardrobe.glasses;refreshLook()">نظارة</button><button class="gold" onclick="rename()">اعتمدي اللوك</button></div></div></main>')
  refreshLook()
 }
 function dress(el){wardrobe[el.dataset.part]=el.dataset.shade;refreshLook()}
