@@ -230,11 +230,19 @@ function radar(){
  let g=target(),d=dist(g,hero),l=Math.min(1,14.3/d),x=lerp(hero.x,g.x,l),z=lerp(hero.z,g.z,l);c.lineWidth=.32;c.strokeStyle='#ffe257';c.setLineDash([.6,.52]);c.beginPath();c.moveTo(hero.x,hero.z);c.lineTo(x,z);c.stroke();c.setLineDash([]);c.beginPath();c.arc(x,z,1.5,0,pi*2);c.fillStyle='#ffd343';c.fill();c.strokeStyle='#784e11';c.stroke();c.restore()
  c.fillStyle='#164673';c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();c.moveTo(150,122);c.lineTo(170,170);c.lineTo(150,161);c.lineTo(130,170);c.closePath();c.fill();c.stroke()
 }
-function resize(){let d=Math.min(window.devicePixelRatio,1.45,1540/innerWidth);W=scene.width=innerWidth*d;H=scene.height=innerHeight*d;backdrop.width=W;backdrop.height=H;previousCamera=""}
+function resize(){
+ const w=Math.max(1,scene.clientWidth),h=Math.max(1,scene.clientHeight)
+ const d=Math.min(window.devicePixelRatio||1,1.75,Math.sqrt(2450000/(w*h)))
+ const width=Math.round(w*d),height=Math.round(h*d)
+ if(W===width&&H===height&&scene.width===width&&scene.height===height)return
+ W=scene.width=width;H=scene.height=height;backdrop.width=W;backdrop.height=H;previousCamera=''
+}
 function frames(ms){let dt=Math.min((ms*.001-now)||.016,.55);now=ms*.001
  if(!modal.open&&!reader.open&&!$('goodies').open&&!$('docview').open&&!document.hidden){if(production)dt=Math.min(dt,.16);let n=Math.max(1,Math.ceil(dt/.038));for(let i=0;i<n;i++){time+=dt/n;update(dt/n)}render(dt)}requestAnimationFrame(frames)}
 function startWorld(){
  resize();window.addEventListener('resize',resize)
+ if(window.ResizeObserver)new ResizeObserver(resize).observe(scene)
+ window.visualViewport?.addEventListener('resize',resize)
  let drag=null,stick=$('joystick')
  scene.onpointerdown=e=>{unlock();drag=[e.clientX,e.clientY,yaw,pitch];scene.setPointerCapture(e.pointerId)}
  scene.onpointermove=e=>{if(!drag||arc||production)return;let dx=e.clientX-drag[0];if(Math.abs(dx)>4)walk=false;yaw=drag[2]-dx*.006;pitch=clamp(drag[3]+(e.clientY-drag[1])*.004,-.07,.79)}
@@ -248,7 +256,7 @@ function startWorld(){
  stick.onpointerdown=e=>{unlock();stick.setPointerCapture(e.pointerId);stick.onpointermove(e)}
  stick.onpointermove=e=>{if(!stick.hasPointerCapture(e.pointerId))return;let b=stick.getBoundingClientRect(),x=(e.clientX-b.left-b.width/2)/35,y=(e.clientY-b.top-b.height/2)/35,l=Math.max(1,hyp(x,y));joy=[x/l,y/l];stick.firstChild.style.transform='translate('+joy[0]*32+'px,'+joy[1]*32+'px)'}
  stick.onlostpointercapture=()=>{joy=[0,0];stick.firstChild.style.transform=''}
- window.addEventListener('keydown',e=>{if(modal.open||reader.open||$('goodies').open||$('docview').open||arc)return;if(trialStart&&e.code==='Escape')return exitDemo();if(trialStart&&['KeyM','KeyJ','KeyB','KeyR'].includes(e.code))return;if(sceneControl(e))return;unlock();keys[e.code]=true;if(!e.repeat){if(production&&e.code!=='KeyE'){if(e.code==='Escape')$('quitLine').click();return}if(e.code==='Space'){e.preventDefault();leap()}if(e.code==='KeyE')act();if(e.code==='KeyR')finalHub();if(e.code==='KeyM')mapView();if(e.code==='KeyJ')reports();if(e.code==='KeyB')openBook();if(e.code==='KeyF')faceGoal()}})
+ window.addEventListener('keydown',e=>{if(!$('lobby').hidden||modal.open||reader.open||$('goodies').open||$('docview').open||arc)return;if(trialStart&&e.code==='Escape')return exitDemo();if(trialStart&&['KeyM','KeyJ','KeyB','KeyR'].includes(e.code))return;if(e.code==='Space'&&document.activeElement?.tagName==='BUTTON')document.activeElement.blur();if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(sceneControl(e))return;unlock();keys[e.code]=true;if(!e.repeat){if(production&&e.code!=='KeyE'){if(e.code==='Escape')$('quitLine').click();return}if(e.code==='Space'){e.preventDefault();leap()}if(e.code==='KeyE')act();if(e.code==='KeyR')finalHub();if(e.code==='KeyM')mapView();if(e.code==='KeyJ')reports();if(e.code==='KeyB')openBook();if(e.code==='KeyF')faceGoal()}})
  window.onkeyup=e=>delete keys[e.code];window.onblur=()=>{keys={};joy=[0,0];walk=false}
  $('center').onclick=faceGoal;$('jump').onclick=leap;requestAnimationFrame(frames)
 }
