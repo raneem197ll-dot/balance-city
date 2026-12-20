@@ -12,17 +12,17 @@ for(let m of story){
  if(i===17)m.tx=[['Supplies Expense',320],['Supplies',-320]]
  if(i===23||i===24||i===25)m.ar=m.ar.split('مرري')[0]
  if(i===41){m.ar='فيصل أخذ بضاعة بـ $700 على الحساب. تكلفتها علينا $250. سجّلي البيع وخروج البضاعة.';m.en='Credit sale $700. Merchandise cost $250. Perpetual inventory.';m.hint='أول قيد للفاتورة، والثاني يطلع التكلفة من Inventory.';m.ex='Dr Accounts Receivable 700 / Cr Sales Revenue 700. Dr COGS 250 / Cr Merchandise Inventory 250.'}
- if(i===45){add('reserve',7,1,'تقدير الديون','تقرير Aging يقدّر إن $100 من رصيد عملائنا ما يرجع. ما عندنا مخصص سابق.','Aging estimate $100. No existing allowance.',[['Bad Debts Expense',100],[allow,-100]],'زيدي Bad Debts Expense وارفعي Allowance. لا تخفضين حساب شخص بعينه للحين.');m.tx=[[allow,100],[ar,-100]]}
+ if(i===45){add('reserve',7,1,'تقدير الديون','تقرير Aging يقدّر إن $100 من رصيد عملائنا ما يرجع. ما عندنا Allowance سابق.','Aging estimate $100. No existing allowance.',[['Bad Debts Expense',100],[allow,-100]],'زيدي Bad Debts Expense وارفعي Allowance. لا تخفضين حساب شخص بعينه للحين.');m.tx=[[allow,100],[ar,-100]]}
  if(i===46)m.tx=[[ar,100],[allow,-100],[cash,100],[ar,-100]]
  if(i===50)add('machine',8,7,'ركّبي آلة التغليف','اشترينا آلة مستعملة بـ $1,600 ودفعنا $200 لتركيبها نقدًا. ركّبيها وشغّلي الخط.','Machine $1,600 + necessary installation $200. Paid in cash.',[['Equipment',1800],[cash,-1800]],'كل تكلفة ضرورية عشان تشتغل الآلة تضاف إلى Equipment.',15)
  if(i===59){m.tx=[[cash,210],['Service Revenue',-200],['Sales Tax Payable',-10]];m.ar='عميل دفع لنا سعر خدمة تغليف $200 وفوقها 5% Sales Tax. كم حق الضريبة؟';m.en='Cash service sale $200 plus 5% sales tax.';m.npc=14}
  if(i===60)m.tx=[[ap,500],[note,-500]]
  if(i===61)m.tx=[['Interest Expense',10],['Interest Payable',-10]]
  steps.push(m)
- if(i===16)add('payroll',3,8,'يوم الرواتب','وصل يوم التحويل! نواف واقف عند البنك، يبغى الـ $250 اللي سجلناها له.','Pay the $250 salary accrued earlier.',[[sp,250],[cash,-250]],'المصروف تسجّل يوم اشتغل نواف. اليوم ينقص Salaries Payable وينقص Cash.',15)
+ if(i===16)add('payroll',3,8,'يوم الرواتب','وصل يوم التحويل! نواف واقف عند البنك، يبغى الـ $250 اللي سجلناها له.','Pay the $250 salary accrued earlier.',[[sp,250],[cash,-250]],'Expense تسجّل يوم اشتغل نواف. اليوم ينقص Salaries Payable وينقص Cash.',15)
  if(i===24)add('collect',4,6,'حصّلي قيمة الطلب','رجع العميل يحوّل الـ $300 حقت الطلب الآجل. طابقيها مع حسابه.','Collect the outstanding $300 trade receivable.',[[cash,300],[ar,-300]],'زيدي Cash وخفّضي Accounts Receivable. البيع تسجل قبل.',14)
  if(i===56)add('depr',8,7,'نهاية سنة الإنتاج','الآلة اللي كلّفتنا $1,800 لها 4 سنوات خدمة وقيمتها النهائية $200. سجلي أول سنة كاملة بطريقة Straight-line.','Machine cost $1,800. Salvage $200. Four years.',[['Depreciation Expense',400],['Accumulated Depreciation',-400]],'($1,800 − $200) ÷ 4. خلي Equipment بتكلفتها وسجّلي المقابل في Accumulated Depreciation.')
- if(i===61)add('settle',9,8,'سددي السند','انتهت مدة سند المورد. حوّلي له أصل الـ $500 ومعاه $10 فائدة سجّلناها قبل شوي.','Settle $500 principal and $10 of accrued interest.',[[note,500],['Interest Payable',10],[cash,-510]],'اقفلي الجزء المستحق من Notes Payable ومعه Interest Payable. مجموعهم يطلع من Cash.',16)
+ if(i===61)add('settle',9,8,'سددي السند','انتهت مدة سند المورد. حوّلي له Asset الـ $500 ومعاه $10 فائدة سجّلناها قبل شوي.','Settle $500 principal and $10 of accrued interest.',[[note,500],['Interest Payable',10],[cash,-510]],'اقفلي الجزء المستحق من Notes Payable ومعه Interest Payable. مجموعهم يطلع من Cash.',16)
 }
 steps.forEach((s,i)=>{s.level=steps.slice(0,i+1).filter(x=>x.ch===s.ch).length})
 const sum=v=>v.reduce((a,b)=>a+b,0)

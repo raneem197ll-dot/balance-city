@@ -138,6 +138,7 @@ function root(){
 }
 let lastKey=''
 function shell(title,sub,body,cls='',keep){
+ reader.style.setProperty('--h',[145,42,325,350,78,14,168,295,28][((view&&view.ch)||0)-1]??28)
  const r=root(),same=lastKey===title+'|'+cls;lastKey=title+'|'+cls
  if(keep===undefined)keep=same
  r.className=cls+(keep?' still':'')
@@ -358,7 +359,7 @@ function right(first){
  const xp=first?10:5,q=L.steps[L.s].q
  award(xp)
  L.msg=first?'Correct!':'Correct, got it.'
- chime(false);confetti(first?70:35,first?1:.7);banner(first?'Correct!':'Got it','+'+xp+' XP')
+ chime(false);confetti(first?70:35,first?1:.7);banner(first?'Correct':'Got it','+'+xp+' XP')
  renderStep()
 }
 function wrongTry(hint){

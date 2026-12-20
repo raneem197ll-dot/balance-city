@@ -36,7 +36,7 @@ function enhance(){
  amts=[...seen].slice(0,6)
  const host=document.createElement('div');host.id='lg'
  table.parentNode.insertBefore(host,table);table.classList.add('inkTable')
- const h3=table.previousElementSibling;if(h3&&h3.tagName==='H3')h3.textContent='دفتر اليومية · ركّبي القيد'
+ const h3=table.previousElementSibling;if(h3&&h3.tagName==='H3')h3.textContent='General Journal · ركّبي القيد'
  draw()
 }
 window.LG={
