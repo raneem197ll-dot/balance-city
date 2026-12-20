@@ -5,6 +5,7 @@ document.querySelectorAll('[data-icon]').forEach(b=>b.innerHTML=icon(b.dataset.i
 const key='balance-city-walk-v3',fresh=()=>({idx:0,name:'إمبراطور',xp:0,outfit:'#dc3e73',journal:[],boxes:0,mistakes:[],sound:true,delivery:false,spot:null,shifts:0})
 let state=fresh()
 try{let s=JSON.parse(localStorage.getItem(key));if(s&&Array.isArray(s.journal)&&s.idx>=0&&s.idx<=steps.length)state={...fresh(),...s}}catch{}
+if(state.name==='رنيم')state.name='إمبراطور'
 if(state.spot)Object.assign(hero,state.spot)
 setCast()
 const save=()=>{state.spot=trialStart?{x:trialStart.x,z:trialStart.z,a:trialStart.a}:origin?{x:origin.x,z:origin.z,a:origin.a}:{x:hero.x,z:hero.z,a:hero.a};try{localStorage.setItem(key,JSON.stringify(state))}catch{}}

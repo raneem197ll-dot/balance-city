@@ -1,0 +1,403 @@
+// Balance City · interactive learning layer.
+// Premise: nine islands hang in a night sea; each one lights up when the Emperor masters its chapter.
+// Replaces the old reader (map / summary / lab) by redefining openBook. No summary tab: every branch is learn -> try -> celebrate.
+(()=>{
+const {ISLANDS,QZ,CMAPS}=window.LD
+const KEY='balance-city-learn-v1'
+const $q=(s,r=document)=>r.querySelector(s)
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const fmt=n=>Number(n).toLocaleString('en-US')
+const pick=a=>a[Math.floor(Math.random()*a.length)]
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const AR='٠١٢٣٤٥٦٧٨٩',ar=n=>String(n).replace(/\d/g,d=>AR[d])
+const noteOf=n=>fieldNotes[n-1]
+const branches=ch=>paths[ch-1]
+const branchEnd=(ch,i)=>rangeEnd(ch,i)
+
+/* ---------- progress ---------- */
+let P
+try{P=Object.assign({lessons:{},cmaps:{},xp:0},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{P={lessons:{},cmaps:{},xp:0}}
+const savep=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch{}}
+const lessonDone=(ch,i)=>P.lessons[ch+'-'+i]
+const doneCount=ch=>branches(ch).filter((_,i)=>lessonDone(ch,i)).length
+const islandDone=ch=>doneCount(ch)===branches(ch).length
+const perfect=ch=>branches(ch).every((_,i)=>(lessonDone(ch,i)||{}).stars===3)
+function award(xp){
+ P.xp+=xp;savep()
+ try{state.xp=(state.xp||0)+xp;save();stats()}catch{}
+}
+
+/* ---------- voice: recorded clips first, device voice only for reading notes ---------- */
+const CLIP={
+ praise1:'الله الله يا إمبراطور! جاوبتي صح من أول مرّة.',
+ praise2:'كفو والله! شغل مرتّب.',
+ praise3:'ما شاء الله عليك، مسكتها صح!',
+ island:'مبروك يا بعدي! خلّصتي الجزيرة كلها، والمدينة تنوّر لك.',
+ perfect:'ولا غلطة ولا وحدة! أنتي جاهزة للفاينل.',
+ retry1:'قربتي والله! عيدي المحاولة.',
+ retry2:'عادي، الغلط يعلّمك. شوفي التلميح وعيدي.'
+}
+let clip=null
+function play(name){
+ try{
+  if(!state.sound)return
+  stopVoice()
+  clip=new Audio('audio/'+name+'.mp3');clip.volume=.95;clip.play().catch(()=>{})
+ }catch{}
+}
+function stopVoice(){try{clip&&clip.pause();speechSynthesis&&speechSynthesis.cancel()}catch{}}
+function bestVoice(){
+ const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[]
+ const a=vs.filter(v=>/^ar/i.test(v.lang))
+ return a.find(v=>/majed|maged|laila|tarik|hamed|naayf|zariyah|hoda/i.test(v.name)&&/SA/i.test(v.lang))||a.find(v=>/SA/i.test(v.lang))||a[0]||null
+}
+function readAloud(text){
+ try{
+  if(!state.sound||!window.speechSynthesis)return false
+  stopVoice()
+  const u=new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g,' '));const v=bestVoice()
+  if(!v)return false
+  u.voice=v;u.lang=v.lang;u.rate=.92;speechSynthesis.speak(u);return true
+ }catch{return false}
+}
+
+/* ---------- shell ---------- */
+let view={name:'',ch:1,i:0}
+function root(){
+ if(!reader.classList.contains('learn')||!$q('#lroot',reader)){
+  reader.className='learn'
+  reader.innerHTML='<div id="lroot"></div><canvas id="lfx"></canvas><div id="lbanner" aria-live="polite"></div>'
+ }
+ return $q('#lroot',reader)
+}
+function shell(title,sub,body,cls='',keep=false){
+ const r=root()
+ r.className=cls
+ r.innerHTML='<header class="lh"><button class="lb" onclick="LN.back()" aria-label="رجوع">›</button><div><strong>'+title+'</strong>'+(sub?'<small>'+sub+'</small>':'')+'</div><button class="lb" onclick="reader.close()" aria-label="إغلاق">✕</button></header><div class="lv">'+body+'</div>'
+ if(!reader.open){
+  try{if(exam&&!examResult&&modal.open&&paper.querySelector('.examBar'))markHelp()}catch{}
+  reader.showModal()
+ }
+ if(!keep)reader.scrollTop=0
+}
+reader.addEventListener('close',()=>{stopVoice();fxStop()})
+
+/* ---------- celebration ---------- */
+let fxRun=0
+function fxStop(){fxRun++;const c=$q('#lfx');if(c){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height)}}
+function confetti(n=90,power=1){
+ const c=$q('#lfx');if(!c)return
+ const w=c.width=reader.clientWidth,h=c.height=reader.clientHeight,x=c.getContext('2d'),id=++fxRun
+ const cols=['#ffd657','#56f4cc','#ff7aa8','#ffd9a0','#f3ead3']
+ const ps=Array.from({length:n},()=>({x:w/2+(Math.random()-.5)*w*.3,y:h*.42,vx:(Math.random()-.5)*11*power,vy:-(5+Math.random()*9)*power,s:4+Math.random()*6,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:pick(cols)}))
+ let t=0
+ const step=()=>{
+  if(id!==fxRun)return
+  x.clearRect(0,0,w,h);t++
+  ps.forEach(p=>{p.vy+=.28;p.x+=p.vx;p.y+=p.vy;p.vx*=.99;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.globalAlpha=Math.max(0,1-t/110);x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);x.restore()})
+  if(t<110)requestAnimationFrame(step);else x.clearRect(0,0,w,h)
+ }
+ step()
+}
+function banner(text,sub=''){
+ const b=$q('#lbanner');if(!b)return
+ b.innerHTML='<div class="bn"><b>'+text+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>'
+ b.classList.remove('on');void b.offsetWidth;b.classList.add('on')
+}
+function chime(big){
+ try{[523,659,784].concat(big?[1047]:[]).forEach((f,i)=>tone(f,.16,.05,i*.09))}catch{}
+}
+
+/* ---------- landmarks (one per chapter, drawn around 0,0, base on y=0) ---------- */
+function landmark(ch,lit){
+ const w=lit?'#ffd657':'#76839f',g=lit?'#ffe9a6':'#8e9ab3'
+ return ['',
+ '<path d="M-7 0L-5 -30H5L7 0Z" fill="#e8e1d2"/><path d="M-6 -16H6V-21H-6Z" fill="#c8564b"/><rect x="-6" y="-38" width="12" height="8" rx="2" fill="'+w+'"/><path d="M-9 -38L0 -47L9 -38Z" fill="#c8564b"/>'+(lit?'<path d="M6 -34L60 -52V-16Z" fill="#ffd657" opacity=".16"/>':''),
+ '<path d="M-20 -3Q-10 -10 0 -3Q10 -10 20 -3V-24Q10 -31 0 -24Q-10 -31 -20 -24Z" fill="#f4e7c8"/><path d="M0 -3V-24" stroke="#9b7a47" stroke-width="1.5"/><path d="M-15 -17Q-9 -20 -4 -17M-15 -12Q-9 -15 -4 -12M4 -17Q9 -20 15 -17M4 -12Q9 -15 15 -12" stroke="'+(lit?'#c7902b':'#9aa3b8')+'" fill="none" stroke-width="1.3"/>',
+ '<rect x="-8" y="-38" width="16" height="38" fill="#d9cfb8"/><path d="M-11 -38L0 -50L11 -38Z" fill="#7a4f8f"/><circle cx="0" cy="-26" r="6.2" fill="'+w+'"/><path d="M0 -26V-30M0 -26L3 -24" stroke="#3a2d4d" stroke-width="1.3"/>',
+ '<path d="M-20 -22H20L16 -32H-16Z" fill="#c8564b"/><path d="M-12 -32L-8 -22M-4 -32L-2 -22M4 -32L4 -22M12 -32L8 -22" stroke="#f3ead3" stroke-width="3"/><rect x="-17" y="-22" width="34" height="22" fill="#d9c394"/><rect x="-11" y="-17" width="9" height="9" fill="'+w+'"/><rect x="3" y="-17" width="9" height="9" fill="'+g+'"/>',
+ '<path d="M-22 0V-22L0 -34L22 -22V0Z" fill="#cdb98e"/><rect x="-9" y="-15" width="18" height="15" fill="#8a5a36"/><path d="M-9 -8H9M0 -15V0" stroke="#5e3d24"/><rect x="-5" y="-26" width="10" height="5" fill="'+w+'"/>',
+ '<rect x="-17" y="-32" width="34" height="32" rx="5" fill="#a9b4c9"/><circle cx="0" cy="-16" r="9" fill="#5b6a88"/><circle cx="0" cy="-16" r="4.4" fill="'+w+'"/><path d="M0 -16L5 -20" stroke="#31405e" stroke-width="2"/>',
+ '<rect x="-19" y="-28" width="38" height="28" rx="3" fill="#f4e7c8"/><path d="M-19 -28L0 -13L19 -28" fill="none" stroke="#c8564b" stroke-width="2.4"/><circle cx="12" cy="-34" r="5" fill="'+w+'"/>',
+ '<path d="M-22 0V-16L-11 -24V-16L0 -24V-16L11 -24V0Z" fill="#9a8a78"/><rect x="14" y="-36" width="8" height="26" fill="#6e5f50"/><rect x="-14" y="-12" width="6" height="7" fill="'+w+'"/><rect x="-3" y="-12" width="6" height="7" fill="'+g+'"/><rect x="8" y="-12" width="6" height="7" fill="'+w+'"/>'+(lit?'<circle cx="18" cy="-44" r="5" fill="#fff" opacity=".25"/><circle cx="22" cy="-52" r="4" fill="#fff" opacity=".16"/>':''),
+ '<path d="M-22 -6H22L16 2H-16Z" fill="#7a4f32"/><path d="M0 -6V-40L16 -10Z" fill="#f3ead3"/><path d="M-3 -6V-30L-17 -10Z" fill="'+(lit?'#ffd657':'#c9c0aa')+'"/><path d="M0 -40V-46L7 -43Z" fill="#c8564b"/>'
+ ][ch]
+}
+
+/* ---------- world ---------- */
+const POS=[[112,104],[288,184],[112,270],[288,356],[112,442],[288,528],[112,614],[288,700],[200,782]]
+const HUE=[140,38,22,350,62,12,95,30,168]
+function blob(seed,rx,ry,n=13,j=.17){
+ const r=rng(seed),pt=[]
+ for(let i=0;i<n;i++){const a=i/n*Math.PI*2,k=1-j+r()*j*2;pt.push([Math.cos(a)*rx*k,Math.sin(a)*ry*k])}
+ const f=v=>v.toFixed(1)
+ let d='M'+f(pt[0][0])+' '+f(pt[0][1])
+ for(let i=0;i<n;i++){
+  const p0=pt[(i+n-1)%n],p1=pt[i],p2=pt[(i+1)%n],p3=pt[(i+2)%n]
+  d+='C'+f(p1[0]+(p2[0]-p0[0])/6)+' '+f(p1[1]+(p2[1]-p0[1])/6)+' '+f(p2[0]-(p3[0]-p1[0])/6)+' '+f(p2[1]-(p3[1]-p1[1])/6)+' '+f(p2[0])+' '+f(p2[1])
+ }
+ return d+'Z'
+}
+function stars(count,w,h,seed){const r=rng(seed);return Array.from({length:count},()=>'<circle cx="'+(r()*w).toFixed(0)+'" cy="'+(r()*h).toFixed(0)+'" r="'+(.5+r()*1.2).toFixed(1)+'" fill="#f3ead3" opacity="'+(.25+r()*.6).toFixed(2)+'" class="tw" style="animation-delay:'+(r()*4).toFixed(1)+'s"/>').join('')}
+function world(){
+ view={name:'world'}
+ const W=400,H=880
+ const bridges=POS.slice(0,-1).map((p,i)=>{const q=POS[i+1],lit=islandDone(i+1),mx=(p[0]+q[0])/2
+  return '<path d="M'+p[0]+' '+(p[1]+36)+'C'+mx+' '+(p[1]+70)+' '+mx+' '+(q[1]-70)+' '+q[0]+' '+(q[1]-34)+'" class="br'+(lit?' lit':'')+'"/>'}).join('')
+ const isl=POS.map(([x,y],i)=>{
+  const ch=i+1,dn=doneCount(ch),tot=branches(ch).length,done=dn===tot,h=HUE[i],circ=2*Math.PI*60
+  const top='hsl('+h+',34%,'+(done?44:36)+'%)',cliff='hsl('+h+',30%,22%)',grass='hsl('+h+',38%,'+(done?54:44)+'%)'
+  const flies=done?[0,1,2].map(k=>'<circle class="fly" r="2.2" cx="'+(-30+k*30)+'" cy="'+(-26-k*8)+'" style="animation-delay:'+k*.9+'s"/>').join(''):''
+  return '<g class="isl'+(done?' done':'')+'" data-ch="'+ch+'" transform="translate('+x+' '+y+')" tabindex="0" role="button" aria-label="'+ISLANDS[i][0]+' '+dn+' من '+tot+'" onclick="LN.dive('+ch+')" onkeydown="if(event.key===\'Enter\')LN.dive('+ch+')"><g class="lift">'+
+  '<ellipse cx="0" cy="58" rx="62" ry="12" fill="#000" opacity=".28"/>'+
+  '<defs><linearGradient id="gt'+ch+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl('+h+',42%,'+(done?66:58)+'%)"/><stop offset="1" stop-color="hsl('+h+',36%,34%)"/></linearGradient><linearGradient id="gc'+ch+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl('+h+',30%,36%)"/><stop offset="1" stop-color="hsl('+h+',26%,12%)"/></linearGradient></defs>'+
+  [22,17,12,7].map(o=>'<path d="'+blob(ch*31,58,34)+'" transform="translate(0 '+o+')" fill="url(#gc'+ch+')" stroke="#00000044" stroke-width="1"/>').join('')+
+  '<path d="'+blob(ch*31,58,34)+'" fill="url(#gt'+ch+')" stroke="#ffffff33" stroke-width="1.4"/>'+
+  '<path d="'+blob(ch*31+5,40,21,11,.2)+'" transform="translate(-3 -4)" fill="'+grass+'" opacity=".85"/>'+
+  '<path d="'+blob(ch*31+9,22,11,9,.25)+'" transform="translate(-14 -12)" fill="#ffffff" opacity=".12"/>'+
+  '<g transform="translate(0 4) scale(1.1)">'+landmark(ch,done||dn>0)+'</g>'+flies+'</g>'+
+  '<circle r="64" cy="4" fill="none" stroke="#ffffff1f" stroke-width="3"/><circle r="64" cy="4" fill="none" stroke="#ffd657" stroke-width="3" stroke-linecap="round" stroke-dasharray="'+(circ*1.07*dn/tot).toFixed(1)+' 900" transform="rotate(-90 0 4)" opacity="'+(dn?1:0)+'"/>'+
+  '<text y="84" text-anchor="middle" class="il">'+ISLANDS[i][0]+'</text><text y="101" text-anchor="middle" class="is">'+ar(dn)+' من '+ar(tot)+'</text></g>'
+ }).join('')
+ const body='<div class="wmap"><svg id="wsvg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMin meet" role="group" aria-label="خريطة Balance City">'+
+ '<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1620"/><stop offset=".5" stop-color="#6b3a2c"/><stop offset="1" stop-color="#b8693a"/></linearGradient><radialGradient id="lant"><stop offset="0" stop-color="#fff0b8" stop-opacity=".55"/><stop offset=".55" stop-color="#ffc94a" stop-opacity=".14"/><stop offset="1" stop-color="#ffc94a" stop-opacity="0"/></radialGradient></defs>'+
+ '<rect width="'+W+'" height="'+H+'" fill="url(#sea)"/>'+stars(70,W,330,7)+
+ '<g class="waves">'+Array.from({length:16},(_,i)=>{const r=rng(i+90);const x=r()*360,y=360+r()*500;return '<path d="M'+x.toFixed(0)+' '+y.toFixed(0)+'q10 -6 20 0t20 0" class="wv" style="animation-delay:'+(r()*5).toFixed(1)+'s"/>'}).join('')+'</g>'+
+ bridges+isl+'<circle id="lantern" r="130" fill="url(#lant)" cx="200" cy="120" pointer-events="none"/></svg></div>'
+ shell('Balance City','خريطة المدينة · كل جزيرة تنوّر لما تخلّصين فصلها',body,'world')
+ const svg=$q('#wsvg'),lan=$q('#lantern')
+ const move=e=>{
+  const rc=svg.getBoundingClientRect(),s=Math.min(rc.width/W,rc.height/H),ox=rc.left+(rc.width-W*s)/2
+  const x=(e.clientX-ox)/s,y=(e.clientY-rc.top)/s
+  lan.setAttribute('cx',x);lan.setAttribute('cy',y)
+  svg.querySelectorAll('.isl').forEach(g=>{const p=POS[g.dataset.ch-1],d=Math.hypot(p[0]-x,p[1]-y);g.style.setProperty('--l',Math.max(0,1-d/150).toFixed(2))})
+ }
+ svg.addEventListener('pointermove',move);svg.addEventListener('pointerdown',move)
+ const cur=Math.min(9,branches(1).length&&[1,2,3,4,5,6,7,8,9].find(c=>!islandDone(c))||9)
+ const p=POS[cur-1];lan.setAttribute('cx',p[0]);lan.setAttribute('cy',p[1]-10)
+ svg.querySelectorAll('.isl').forEach(g=>g.style.setProperty('--l',g.dataset.ch==cur?.9:0))
+}
+function dive(ch){
+ const svg=$q('#wsvg');if(!svg){island(ch);return}
+ const [x,y]=POS[ch-1],from=[0,0,400,880],to=[x-78,y-82,156,172],t0=performance.now(),D=520
+ tone&&state.sound&&tone(330,.1,.03)
+ const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2
+ const step=now=>{
+  const t=Math.min(1,(now-t0)/D),e=ease(t)
+  svg.setAttribute('viewBox',from.map((v,i)=>(v+(to[i]-v)*e).toFixed(1)).join(' '))
+  if(t<1)requestAnimationFrame(step);else island(ch)
+ }
+ requestAnimationFrame(step)
+}
+
+/* ---------- island (chapter map) ---------- */
+function island(ch){
+ view={name:'island',ch}
+ const a=branches(ch),n=a.length,dn=doneCount(ch),h=HUE[ch-1],lit=dn>0
+ const next=a.findIndex((_,i)=>!lessonDone(ch,i))
+ const Hh=n*98+30
+ const pts=a.map((_,i)=>[i%2?72:28,56+i*98])
+ const segs=pts.slice(0,-1).map((p,i)=>{const q=pts[i+1];return '<path d="M'+p[0]+' '+p[1]+'C'+p[0]+' '+(p[1]+52)+' '+q[0]+' '+(q[1]-52)+' '+q[0]+' '+q[1]+'" class="seg'+(lessonDone(ch,i)?' ok':'')+'"/>'}).join('')
+ const stops=a.map((v,i)=>{
+  const d=lessonDone(ch,i),st=d?d.stars:0,left=i%2===0
+  return '<button class="stop'+(d?' ok':'')+(i===next?' now':'')+'" style="left:'+pts[i][0]+'%;top:'+pts[i][1]+'px" onclick="LN.lesson('+ch+','+i+')" aria-label="'+esc(branchNames[ch-1][i])+'"><span class="sn">'+ar(i+1)+'</span><span class="ss">'+'★★★'.slice(0,st)+'<i>'+'★★★'.slice(st)+'</i></span></button>'+
+  '<div class="sl '+(left?'sr':'sle')+'" style="top:'+(pts[i][1]-20)+'px;'+(left?'left:calc('+pts[i][0]+'% + 44px)':'right:calc('+(100-pts[i][0])+'% + 44px)')+'"><b>'+branchNames[ch-1][i]+'</b><small dir="ltr">'+esc(noteOf(v)[1])+'</small></div>'
+ }).join('')
+ const scene='<svg class="iscene" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="isky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1620"/><stop offset="1" stop-color="hsl('+h+',38%,32%)"/></linearGradient></defs><rect width="400" height="190" fill="url(#isky)"/>'+stars(40,400,110,ch*13)+'<circle cx="330" cy="40" r="15" fill="#f3ead3" opacity=".9"/><circle cx="324" cy="36" r="15" fill="#2a1620" opacity="0"/>'+
+ '<path d="M0 190V150Q90 120 200 140T400 128V190Z" fill="hsl('+h+',30%,20%)"/><path d="M0 190V166Q110 140 220 158T400 150V190Z" fill="hsl('+h+',34%,30%)"/><g transform="translate(200 160) scale(2.5)">'+landmark(ch,lit)+'</g></svg>'
+ const cm=CMAPS[ch-1]
+ const body=scene+'<div class="ihead"><b>'+ISLANDS[ch-1][2]+'</b><span>'+ar(dn)+' من '+ar(n)+' محطات</span><div class="bar"><i style="width:'+(dn/n*100)+'%"></i></div></div>'+
+ '<div class="trail" style="height:'+Hh+'px"><svg viewBox="0 0 100 '+Hh+'" preserveAspectRatio="none" aria-hidden="true">'+segs+'</svg>'+stops+'</div>'+
+ '<div class="tools"><button class="tool" onclick="LN.cmap('+ch+')"><b>خريطة المفاهيم</b><small>'+(P.cmaps[ch]?'كمّلتيها ✓':'رتّبي الأفكار بنفسك')+'</small></button><button class="tool" onclick="openBook('+ch+',0,\'lab\')"><b>مختبر الأرقام</b><small>حرّكي السهم وشوفي القيد</small></button></div>'
+ shell(ISLANDS[ch-1][0],chapters[ch-1],body,'island')
+}
+
+/* ---------- lesson ---------- */
+let L=null
+function lesson(ch,i,at=0){
+ const a=branches(ch),v=a[i],end=branchEnd(ch,i)
+ const notes=[];for(let n=v;n<=end;n++)notes.push({k:'note',n})
+ const qs=QZ[ch-1][i].map(q=>({k:'q',q}))
+ L={ch,i,steps:notes.concat(qs,[{k:'end'}]),s:Math.min(at,notes.length-1),wrong:0,tries:0,solved:false,firstTry:0}
+ view={name:'lesson',ch,i};renderStep()
+}
+function dots(){return '<div class="dots" aria-hidden="true">'+L.steps.slice(0,-1).map((s,k)=>'<i class="'+(k<L.s?'ok':k===L.s?'on':'')+(s.k==='q'?' q':'')+'"></i>').join('')+'</div>'}
+function renderStep(){
+ const st=L.steps[L.s],ch=L.ch,i=L.i,name=branchNames[ch-1][i]
+ let b=''
+ if(st.k==='note'){
+  const [n,en,txt,rule]=noteOf(st.n)
+  b=dots()+'<article class="lcard"><small>ص '+ar(n)+'</small><h3 dir="ltr">'+esc(en)+'</h3><div class="formula" dir="ltr">'+rule+'</div><p>'+txt+'</p><button class="say" onclick="LN.say('+n+')">اسمعيها بصوت الجهاز</button></article>'+
+  '<button class="go" onclick="LN.next()">'+(L.steps[L.s+1].k==='q'?'جاهزة تجرّبين؟':'فهمتها، كمّلي')+' ‹</button>'
+ }else if(st.k==='q'){
+  const qn=L.steps.slice(0,L.s).filter(x=>x.k==='q').length+1,tot=L.steps.filter(x=>x.k==='q').length
+  b=dots()+'<article class="lcard qc"><small>جرّبي بنفسك · سؤال '+ar(qn)+' من '+ar(tot)+'</small>'+qBody(st.q)+'</article>'
+ }else{
+  const stars=L.wrong===0?3:L.wrong<=2?2:1
+  b=endView(stars)
+ }
+ const keep=L.rs===L.s;L.rs=L.s
+ shell(name,ISLANDS[ch-1][0],b,'lesson',keep)
+ if(st.k==='q'&&st.q.t==='n'){const el=$q('#qa');el&&el.focus({preventScroll:true})}
+}
+function qBody(q){
+ if(!L.opts&&q.t==='m')L.opts=shuffle(q.o.map((t,i)=>({t,ok:i===0})))
+ if(q.t==='e'&&!L.board)L.board={sel:null,pl:{},bad:[],names:shuffle(q.rows.map(r=>r[0]).concat(q.dis))}
+ let h='<p class="qt">'+q.q+'</p>'
+ if(q.t==='m'){
+  h+='<div class="opts">'+L.opts.map((o,k)=>'<button class="opt'+(o.off?' off':'')+(L.solved&&o.ok?' good':'')+'" '+(L.solved||o.off?'disabled':'')+' onclick="LN.pick('+k+')">'+o.t+'</button>').join('')+'</div>'
+ }else if(q.t==='n'){
+  h+='<div class="nin"><input id="qa" inputmode="decimal" dir="ltr" autocomplete="off" '+(L.solved?'disabled value="'+q.a+'"':'')+' placeholder="اكتبي الرقم" onkeydown="if(event.key===\'Enter\')LN.check()">'+(L.solved?'':'<button class="chk" onclick="LN.check()">تحقق</button>')+'</div>'
+ }else{
+  const B=L.board,rows=q.rows
+  const chip=nm=>{const r=rows.find(x=>x[0]===nm);return '<button class="chip'+(B.sel===nm?' sel':'')+(B.bad.includes(nm)?' bad':'')+'" '+(L.solved?'disabled':'')+' onclick="LN.chip(\''+esc(nm).replace(/'/g,'&#39;')+'\')" dir="ltr"><b>'+esc(nm)+'</b>'+(B.pl[nm]&&r?'<i>'+fmt(r[1])+'</i>':'')+'</button>'}
+  const col=(s,t)=>'<div class="col '+s.toLowerCase()+'" onclick="LN.drop(\''+s+'\')"><h4 dir="ltr">'+t+'</h4><div class="drop">'+B.names.filter(nm=>B.pl[nm]===s).map(chip).join('')+'</div></div>'
+  h+='<div class="eboard">'+col('Dr','Debit · يسار')+col('Cr','Credit · يمين')+'</div><p class="muted">اضغطي على الحساب وبعدين على العمود اللي يناسبه.</p><div class="bank">'+B.names.filter(nm=>!B.pl[nm]).map(chip).join('')+'</div>'+(L.solved?'':'<button class="chk wide" onclick="LN.check()">تحقق من القيد</button>')
+ }
+ if(L.msg)h+='<div class="msg '+(L.solved?'good':'bad')+'">'+L.msg+'</div>'
+ if(L.solved)h+='<div class="ex">'+(q.e)+'</div><button class="go" onclick="LN.next()">'+(L.steps[L.s+1].k==='end'?'شوفي نتيجتك':'السؤال الجاي')+' ‹</button>'
+ return h
+}
+function right(first){
+ L.solved=true
+ const xp=first?10:5,q=L.steps[L.s].q
+ award(xp)
+ if(first){const c=pick(['praise1','praise2','praise3']);L.msg=CLIP[c];play(c)}else{L.msg='تمام، طلعت معك!';play('praise3')}
+ chime(false);confetti(first?70:35,first?1:.7);banner(first?'كفو يا إمبراطور!':'تمام!','+'+xp+' نقطة خبرة')
+ renderStep()
+}
+function wrongTry(hint){
+ L.wrong++;L.tries++
+ const c=L.tries===1?'retry1':'retry2';L.msg=CLIP[c]+(hint?' '+hint:'');play(c)
+ try{tone(180,.18,.05)}catch{}
+ renderStep()
+ const card=$q('.qc');card&&card.classList.add('shake')
+}
+function pickOpt(k){
+ if(L.solved)return
+ const o=L.opts[k]
+ if(o.ok)return right(L.tries===0)
+ o.off=true;wrongTry()
+ if(L.opts.filter(x=>!x.off).length===1){L.opts.find(x=>x.ok).off=false;}
+}
+function check(){
+ if(L.solved)return
+ const q=L.steps[L.s].q
+ if(q.t==='n'){
+  const el=$q('#qa');const v=parseFloat((el.value||'').replace(/[,،٬\s]/g,'').replace(/[٠-٩]/g,d=>AR.indexOf(d)))
+  if(isNaN(v)){banner('اكتبي رقم أول','');return}
+  if(Math.abs(v-q.a)<=q.tol)return right(L.tries===0)
+  if(L.tries>=2){L.solved=true;L.wrong+=0;L.msg='الجواب '+fmt(q.a)+'، وهذا شرحه:';play('retry2');renderStep();return}
+  wrongTry(v<q.a?'الرقم أكبر من كذا شوي.':'الرقم أصغر من كذا شوي.')
+  const e2=$q('#qa');e2&&(e2.value=el.value)
+ }else if(q.t==='e'){
+  const B=L.board,bad=[]
+  q.rows.forEach(r=>{if(B.pl[r[0]]!==r[2])bad.push(r[0])})
+  q.dis.forEach(d=>{if(B.pl[d])bad.push(d)})
+  if(!bad.length)return right(L.tries===0)
+  B.bad=bad
+  if(L.tries>=2){q.rows.forEach(r=>B.pl[r[0]]=r[2]);q.dis.forEach(d=>delete B.pl[d]);B.bad=[];L.solved=true;L.msg='هذا القيد الصح:';play('retry2');renderStep();return}
+  wrongTry('الأحمر مو مكانه.')
+ }
+}
+function chipTap(nm){
+ const B=L.board;if(L.solved)return
+ if(B.pl[nm]){delete B.pl[nm];B.sel=null}else B.sel=B.sel===nm?null:nm
+ B.bad=[];L.msg='';renderStep()
+}
+function dropTap(side){
+ const B=L.board;if(L.solved||!B.sel)return
+ B.pl[B.sel]=side;B.sel=null;B.bad=[];L.msg='';try{tone(420,.07,.03)}catch{}
+ renderStep()
+}
+function next(){
+ L.msg='';L.opts=null;L.board=null;L.tries=0;L.solved=false;L.s++
+ stopVoice();renderStep()
+}
+function endView(stars){
+ const {ch,i}=L,key=ch+'-'+i,prev=P.lessons[key],wasIsland=islandDone(ch)
+ if(!prev||prev.stars<stars){P.lessons[key]={stars}}
+ const bonus=prev?0:20
+ if(!prev)award(bonus)
+ savep()
+ const nowIsland=islandDone(ch),first=nowIsland&&!wasIsland
+ const txt=first?(perfect(ch)?CLIP.perfect:CLIP.island):stars===3?'ولا غلطة! أنتي فنّانة يا إمبراطور، كمّلي كذا.':stars===2?'حلو والله! غلطة وحدة بس، والغلط يعلّمك.':'خلّصتيها وهذا المهم. عيدي الفرع بعدين وخذي النجوم الثلاث.'
+ setTimeout(()=>{chime(true);confetti(first?200:110,first?1.4:1);if(first)play(perfect(ch)?'perfect':'island');else if(stars===3)play('praise1')},120)
+ const more=i+1<branches(ch).length
+ return '<article class="lcard fin"><div class="big" aria-label="'+stars+' نجوم">'+[1,2,3].map(k=>'<span class="'+(k<=stars?'on':'')+'" style="animation-delay:'+k*.18+'s">★</span>').join('')+'</div><h3>'+(first?'خلّصتي '+ISLANDS[ch-1][0]+'!':'خلّصتي «'+branchNames[ch-1][i]+'»')+'</h3><p>'+txt+'</p><small>'+(bonus?'+'+bonus+' نقطة على إنجاز الفرع':'تدريب إضافي، بدون نقاط جديدة')+'</small></article>'+
+ '<div class="endbtns">'+(more?'<button class="go" onclick="LN.lesson('+ch+','+(i+1)+')">الفرع الجاي · '+branchNames[ch-1][i+1]+' ‹</button>':'<button class="go" onclick="LN.cmap('+ch+')">خريطة المفاهيم ‹</button>')+'<button class="ghost" onclick="LN.island('+ch+')">رجوع للجزيرة</button></div>'
+}
+function say(n){
+ const [,en,txt,rule]=noteOf(n)
+ if(!readAloud(txt))banner('جهازك ما عنده صوت عربي','جرّبي من إعدادات الجهاز > اللغات')
+}
+
+/* ---------- concept map ---------- */
+let C=null
+function cmap(ch){
+ const M=CMAPS[ch-1];C={ch,M,fill:{},sel:null,wrong:0,done:!!P.cmaps[ch]}
+ if(C.done)M.hide.forEach(h=>C.fill[h]=h)
+ C.bank=shuffle(M.hide);view={name:'cmap',ch};renderMap()
+}
+function renderMap(){
+ const {ch,M}=C,layers=Math.max(...M.n.map(n=>n[3]))+1
+ const by={};M.n.forEach(n=>(by[n[3]]=by[n[3]]||[]).push(n))
+ const pos={};Object.keys(by).forEach(l=>by[l].forEach((n,k)=>pos[n[0]]=[(k+.5)/by[l].length*100,(+l+.5)/layers*100]))
+ const tight=Math.max(...Object.values(by).map(x=>x.length))>=4,H=layers*(tight?112:104)
+ const edges=M.e.map(([a,b,t])=>{const p=pos[a],q=pos[b];return '<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+q[0]+'" y2="'+q[1]+'" class="ed"/>'}).join('')
+ const seen={};const labs=M.e.map(([a,b,t])=>{const p=pos[a],q=pos[b],k=b+t;if(seen[k]||(t==='يدخل'&&seen['in'+t]))return '';seen[k]=1;seen['in'+t]=1;return '<span class="el" style="left:'+(p[0]*.55+q[0]*.45)+'%;top:'+(p[1]*.55+q[1]*.45)+'%">'+t+'</span>'}).join('')
+ const nodes=M.n.map(n=>{
+  const hid=M.hide.includes(n[0]),got=C.fill[n[0]],p=pos[n[0]],cnt=by[n[3]].length
+  const w='width:calc('+(100/cnt)+'% - 8px);max-width:118px;left:'+p[0]+'%;top:'+p[1]+'%'
+  if(hid&&!got)return '<button class="cn blank'+(C.sel==='slot:'+n[0]?' sel':'')+'" style="'+w+'" onclick="LN.slot(\''+n[0]+'\')" aria-label="خانة فاضية"><b>؟</b></button>'
+  const name=hid?M.n.find(x=>x[0]===got):n
+  return '<button class="cn'+(hid?' filled':'')+(cnt>=4?' tt':'')+'" style="'+w+'" onclick="LN.jump('+n[4]+')"><b dir="ltr">'+esc(n[2])+'</b><small>'+n[1]+'</small></button>'
+ }).join('')
+ const left=M.hide.filter(h=>!C.fill[h])
+ const bank=C.bank.filter(h=>!C.fill[h]).map(h=>{const n=M.n.find(x=>x[0]===h);return '<button class="chip'+(C.sel===h?' sel':'')+'" onclick="LN.cchip(\''+h+'\')"><b dir="ltr">'+esc(n[2])+'</b></button>'}).join('')
+ const fin=!left.length
+ const body='<p class="muted pad">'+(fin?'خريطتك كاملة. اضغطي أي فكرة وتفتح لك شرحها.':'في '+ar(left.length)+' خانات فاضية. اختاري المصطلح تحت وبعدين الخانة اللي تناسبه.')+'</p><div class="cmap" style="height:'+H+'px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+edges+'</svg>'+labs+nodes+'</div>'+(fin?'<div class="endbtns"><button class="go" onclick="LN.island('+ch+')">رجوع للجزيرة ‹</button></div>':'<div class="bank sticky">'+bank+'</div>')
+ shell('خريطة المفاهيم',ISLANDS[ch-1][0],body,'cmapv')
+}
+function cchip(h){C.sel=C.sel===h?null:h;renderMap()}
+function slot(id){
+ if(C.sel&&C.sel.indexOf('slot:')!==0){
+  if(C.sel===id){C.fill[id]=id;C.sel=null;try{tone(660,.1,.04)}catch{};award(5)
+   if(CMAPS[C.ch-1].hide.every(h=>C.fill[h])){P.cmaps[C.ch]=true;savep();renderMap();setTimeout(()=>{chime(true);confetti(160,1.2);play('praise2');banner('خريطتك كاملة يا إمبراطور!','+5 لكل خانة')},80);return}
+  }else{C.wrong++;try{tone(180,.15,.05)}catch{};banner('مو مكانها، جرّبي ثانية','');}
+  C.sel=null;renderMap()
+ }else{C.sel=C.sel==='slot:'+id?null:'slot:'+id;renderMap()}
+}
+function jump(note){
+ const a=branches(C.ch),k=Math.max(0,a.findLastIndex(x=>x<=note));lesson(C.ch,k,note-a[k])
+}
+
+/* ---------- lab (numbers lab kept from the original reader) ---------- */
+function lab(ch){
+ const l=labs[ch-1];view={name:'lab',ch}
+ try{bookCh=ch}catch{}
+ const body='<div class="lab"><b>'+l[0]+'</b><div class="formula" dir="ltr">'+l[8]+'</div><div id="bars"></div><label for="dial">'+l[1]+' <output id="units"></output></label><div class="dial" dir="ltr"><button onclick="adjustDial(-1)">−</button><input id="dial" type="range" min="0" max="'+l[2]+'" step="1" value="0" oninput="liveLab()"><button onclick="adjustDial(1)">+</button></div><div id="demoEntry"></div><p id="why"></p><button class="ghost" onclick="adjustDial(0)">رجّعيها للصفر</button></div>'
+ shell('مختبر الأرقام',ISLANDS[ch-1][0],body,'labv')
+ liveLab()
+}
+
+/* ---------- routing ---------- */
+function back(){
+ const n=view.name
+ stopVoice();fxStop()
+ if(n==='lesson'||n==='cmap'||n==='lab')return island(view.ch)
+ if(n==='island')return world()
+ reader.close()
+}
+window.LN={back,dive,island,lesson:(c,i)=>lesson(c,i),cmap,next,pick:pickOpt,check,chip:chipTap,drop:dropTap,say,cchip,slot,jump}
+window.openBook=function(ch,pg=0,mode){
+ try{walk=false;keys={};joy=[0,0]}catch{}
+ if(!arguments.length)return world()
+ ch=Math.min(9,Math.max(1,ch||1));try{bookCh=ch;bookPage=pg}catch{}
+ if(mode==='lab')return lab(ch)
+ if(pg){const a=branches(ch),k=Math.max(0,a.findLastIndex(x=>x<=pg));return lesson(ch,k,pg-a[k])}
+ return island(ch)
+}
+if(window.speechSynthesis)speechSynthesis.getVoices()
+})()
