@@ -26,7 +26,9 @@ function head(){
 function render(){
  const body=head()+(C.tab==='big'?big():full())
  K.shell('Concept Map',K.ISLANDS[C.ch-1][0]+' · '+K.ar(C.ch)+' / '+K.ar(9),body,'cmapv')
+ if(document.getElementById('tree'))requestAnimationFrame(drawTree)
 }
+addEventListener('resize',()=>{if(C&&C.tab==='full'&&document.getElementById('tree'))drawTree()})
 
 /* ---------- Big Picture ---------- */
 function big(){
@@ -67,6 +69,7 @@ function full(){
  const {ch}=C,a=K.branches(ch),total=K.chNotes(ch).length,got=K.chNotes(ch).filter(n=>P.sum[n]).length,qd=a.filter((_,i)=>fmDone(ch,i)).length
  let h='<div class="froot"><div><small>CHAPTER '+ch+'</small><b dir="ltr">'+esc(chapters[ch-1])+'</b></div><div class="fst"><span>'+got+'/'+total+'<small>learned</small></span><span>'+qd+'/'+a.length+'<small>branches quizzed</small></span></div></div>'+
  '<div class="mode"><button class="'+(!C.quiz?'on':'')+'" onclick="LN.cm.mode(false)">'+ic('book',16)+' Study</button><button class="'+(C.quiz?'on':'')+'" onclick="LN.cm.mode(true)">'+ic('flask',16)+' Quiz</button></div>'
+ if(innerWidth>=900&&!C.quiz)return h+tree()+'<div class="endbtns"><button class="go" onclick="LN.cm.exp()">'+ic('download',18)+' صدّري الخريطة كصورة</button></div>'
  h+=a.map((_,i)=>{
   const c=COL[i%COL.length],ls=leaves(ch,i),dn=ls.filter(n=>P.sum[n]).length,solved=ls.every(n=>C.q[n]||fmDone(ch,i))
   const cards=ls.map(n=>{
@@ -89,10 +92,41 @@ const bankCache={}
 function shuffleKey(ch,i,ls){const k=ch+'-'+i;return bankCache[k]||(bankCache[k]=shuffle([...new Set(ls.map(n=>K.noteOf(n)[1]))]))}
 function usedTitle(ls,t){return ls.some(n=>C.q[n]&&K.noteOf(n)[1]===t)&&ls.filter(n=>K.noteOf(n)[1]===t).every(n=>C.q[n])}
 
+
+/* ---------- wide tree: root -> branches -> notes, with detail panel ---------- */
+function tree(){
+ const {ch}=C,a=K.branches(ch)
+ const rows=a.map((_,i)=>{
+  const c=COL[i%COL.length],ls=leaves(ch,i),dn=ls.filter(n=>P.sum[n]).length
+  const lv=ls.map(n=>{const [,en]=K.noteOf(n),ok=P.sum[n];return '<button class="tl'+(ok?' learned':'')+(C.p===n?' cur':'')+'" data-n="'+n+'" onclick="LN.cm.sel3('+n+')"><b dir="ltr">'+esc(en)+'</b>'+(ok?'<i>'+ic('check',12)+'</i>':'')+'</button>'}).join('')
+  return '<div class="trow" style="--c:'+c+'"><div class="tb" data-i="'+i+'"><b class="fn">'+(i+1)+'</b><div><strong dir="ltr">'+esc(bn(ch,i))+'</strong><small dir="ltr">'+dn+' / '+ls.length+' learned</small></div></div><div class="tls">'+lv+'</div></div>'
+ }).join('')
+ let panel='<aside class="tpanel"><p class="tmuted">اضغطي أي نقطة في الخريطة وتطلع شرحها هنا.</p></aside>'
+ if(C.p){
+  const [n,en,txt,rule]=K.noteOf(C.p),ok=P.sum[C.p],k=Math.max(0,a.findLastIndex(x=>x<=C.p)),c=COL[k%COL.length]
+  panel='<aside class="tpanel on" style="--c:'+c+'"><small dir="ltr">'+esc(bn(ch,k))+' · p.'+n+'</small><h3 dir="ltr">'+esc(en)+'</h3><div class="formula" dir="ltr">'+rule+'</div><p>'+txt+'</p><div class="sa"><button class="ck'+(ok?' on':'')+'" onclick="LN.cm.learn('+n+')">'+ic('check',16)+' '+(ok?'فهمتها':'فهمتها؟')+'</button><button class="ck" onclick="LN.cm.open('+n+')">'+ic('book',16)+' افتحي درسها</button></div></aside>'
+ }
+ return '<div class="tree" id="tree"><svg class="tsvg" aria-hidden="true"></svg><div class="troot"><small>CHAPTER '+ch+'</small><b dir="ltr">'+esc(chapters[ch-1])+'</b></div><div class="trows">'+rows+'</div>'+panel+'</div>'
+}
+function drawTree(){
+ const t=document.getElementById('tree');if(!t)return
+ const R=t.getBoundingClientRect(),svg=t.querySelector('.tsvg'),root=t.querySelector('.troot').getBoundingClientRect()
+ svg.setAttribute('width',R.width);svg.setAttribute('height',R.height);svg.setAttribute('viewBox','0 0 '+R.width+' '+R.height)
+ const pt=(e,side)=>{const r=e.getBoundingClientRect();return [(side==='r'?r.right:r.left)-R.left,r.top+r.height/2-R.top]}
+ const curve=(p,q,col,w)=>{const dx=(q[0]-p[0])*.5;return '<path d="M'+p[0]+' '+p[1]+'C'+(p[0]+dx)+' '+p[1]+' '+(q[0]-dx)+' '+q[1]+' '+q[0]+' '+q[1]+'" stroke="'+col+'" stroke-width="'+w+'" fill="none" stroke-linecap="round"/>'}
+ let d='';const rp=pt(t.querySelector('.troot'),'r')
+ t.querySelectorAll('.trow').forEach(row=>{
+  const col=getComputedStyle(row).getPropertyValue('--c').trim(),tb=row.querySelector('.tb'),bp=pt(tb,'l')
+  d+=curve(rp,bp,col,3)
+  const bo=pt(tb,'r');row.querySelectorAll('.tl').forEach(l=>{d+=curve(bo,pt(l,'l'),col,1.8)})
+ })
+ svg.innerHTML=d
+}
 /* ---------- handlers ---------- */
 const keepY=fn=>{const y=reader.scrollTop;fn();reader.scrollTop=y}
 const H={
- tab(t){C.tab=t;sfx('flip');render();reader.scrollTop=0},
+ sel3(n){C.p=C.p===n?null:n;keepY(render)},
+ tab(t){C.tab=t;render();reader.scrollTop=0},
  mode(q){C.quiz=q;C.sel2=null;sfx('tap');keepY(render)},
  chip(h){sfx('tap');C.sel=C.sel===h?null:h;keepY(render)},
  slot(id){
@@ -105,7 +139,7 @@ const H={
  },
  node(id){sfx('tap');C.focus=C.focus===id?null:id;keepY(render)},
  open(n){const a=K.branches(C.ch),k=Math.max(0,a.findLastIndex(x=>x<=n));K.lesson(C.ch,k,n-a[k])},
- flip(n){sfx('flip');C.flip[n]=!C.flip[n];keepY(render)},
+ flip(n){C.flip[n]=!C.flip[n];keepY(render)},
  learn(n){
   const was=P.sum[n];P.sum[n]=!was;savep()
   if(!was){sfx('coin');P.sumXp=P.sumXp||{};if(!P.sumXp[n]){P.sumXp[n]=1;K.award(2)}}else sfx('tap')

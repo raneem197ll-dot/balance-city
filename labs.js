@@ -118,6 +118,98 @@ const LABS=[
 ]
 ]
 
+const X=(i,l)=>LABS[i-1].push(...l)
+const lab=(t,intro,f,d,goal,ok,out)=>({t,intro,f,d,goal,ok,out})
+X(1,[
+ lab('What Each Deal Does to the Equation','كل عملية تأثيرها على المعادلة مختلف. اختاري العملية وشوفي وش يتحرك: الأصول، الالتزامات، أو حقوق الملاك.','A = L + E',[D('t','العملية: 1 شراء معدات كاش · 2 قرض · 3 استثمار مالكة',1,3,1,1)],'اختاري عملية فيها الالتزامات ترتفع',v=>v.t===2,
+  v=>({bars:[B('Assets',v.t===1?0:5000,5000),B('Liabilities',v.t===2?5000:0,5000),B('Equity',v.t===3?5000:0,5000)],rows:[],why:v.t===1?'أصل يبدل أصل، المجموع ما تغيّر.':v.t===2?'Cash يزيد والتزام Loan يزيد.':'Cash يزيد وحقوق الملاك تزيد.'})),
+ lab('Historical Cost Principle','الأرض تنسجل بتكلفة شرائها حتى لو سعرها بالسوق ارتفع. ما نعدّل الميزانية على كلام الجيران.','Record at cost, not market',[D('m','السعر بالسوق الحين',40000,90000,5000,50000,1,'$')],'خلي السوق 80,000 ولاحظي إن المسجّل ما تغيّر',v=>v.m===80000,
+  v=>({bars:[B('Recorded (cost)',50000,90000),B('Market value',v.m,90000)],rows:[],why:'الميزانية تبقى 50,000 مهما تغيّر السوق.'})),
+ lab('Materiality','البند الصغير جدًا ما يغيّر قرار المستثمر، فنتعامل معه ببساطة. افترضي الحد 1% من صافي الدخل 100,000.','Immaterial if ≤ 1% of Net income',[D('x','قيمة البند',0,5000,100,0,1,'$')],'أكبر مبلغ يعتبر غير جوهري (1,000)',v=>v.x===1000,
+  v=>({bars:[B('Item',v.x,5000),B('Threshold',1000,5000)],rows:[],why:v.x<=1000?'غير جوهري: يمديك تبسّطين المعالجة.':'جوهري: لازم يتسجل بدقة ويتفصّح.'})),
+ lab('Statements Linked Together','صافي الدخل يروح للأرباح المبقاة، والأرباح المبقاة تدخل الميزانية. هذا الربط اللي يخلي القوائم تتكلم مع بعض.','End RE = Beginning RE + Net income',[D('r','Revenues',0,20000,500,10000,1,'$'),D('e','Expenses',0,20000,500,4000,1,'$')],'خلي الأرباح المبقاة النهائية 16,000 (البداية 10,000)',v=>10000+v.r-v.e===16000,
+  v=>({bars:[B('Net income',Math.max(0,v.r-v.e),20000),B('Ending RE',Math.max(0,10000+v.r-v.e),30000)],rows:[],why:'10,000 + ('+fmt(v.r)+' − '+fmt(v.e)+') = '+fmt(10000+v.r-v.e)})),
+ lab('Cash vs Accrual','خدمة بـ1,000 انعملت اليوم. على أساس الاستحقاق الإيراد 1,000 كامل، حتى لو القبض لسه ما جاء.','Accrual: revenue when earned',[D('c','المقبوض كاش اليوم',0,1000,100,0,1,'$')],'خلي المقبوض 400 وقارني',v=>v.c===400,
+  v=>({bars:[B('Accrual revenue',1000,1000),B('Cash basis',v.c,1000)],rows:[R('Cash',v.c,0),R('Accounts Receivable',1000-v.c,0),R('Service Revenue',0,1000)].filter(x=>x[1]||x[2]),why:'الفرق '+fmt(1000-v.c)+' يظهر ذمم مدينة.'}))
+])
+X(2,[
+ lab('Normal Balances','كل نوع حساب يزيد من جهة معينة. الأصول والمصاريف تزيد بالمدين، والباقي بالدائن.','Assets & Expenses ↑ Dr · others ↑ Cr',[D('k','النوع: 1 أصل · 2 التزام · 3 حقوق · 4 إيراد · 5 مصروف',1,5,1,1),D('s','الجهة: 1 Debit · 2 Credit',1,2,1,1)],'اجعلي الإيراد يزيد (Credit)',v=>v.k===4&&v.s===2,
+  v=>{const dn=v.k===1||v.k===5,inc=(v.s===1)===dn;return {bars:[B(inc?'Increase':'Decrease',1,1)],rows:[],why:(['','Asset','Liability','Equity','Revenue','Expense'][v.k])+' '+(inc?'يزيد':'ينقص')+' بالـ'+(v.s===1?'Debit':'Credit')}}),
+ lab('Trial Balance','مجموع المدين لازم يساوي مجموع الدائن. لو ما تساووا فيه خطأ في التسجيل.','Σ Debits = Σ Credits',[D('cash','Cash (Dr)',0,20000,500,5000,1,'$')],'وازني الميزان (المدين = 15,000)',v=>v.cash+2000===15000,
+  v=>({bars:[B('Debits',v.cash+2000,20000),B('Credits',15000,20000)],rows:[R('Cash',v.cash,0),R('Supplies',2000,0),R('A/P + Equity',0,15000)],why:v.cash+2000===15000?'متوازن.':'الفرق '+fmt(Math.abs(v.cash+2000-15000))})),
+ lab('Pay Rent','دفعتي إيجار: المصروف يزيد بالمدين، والكاش ينقص بالدائن. القيد دايمًا متوازن.','Dr Rent Expense · Cr Cash',[D('x','الإيجار',0,2000,100,0,1,'$')],'ادفعي 1,200',v=>v.x===1200,
+  v=>({bars:[B('Rent Expense',v.x,2000),B('Cash decrease',v.x,2000)],rows:v.x?[R('Rent Expense',v.x,0),R('Cash',0,v.x)]:[],why:'المصروف يقلل حقوق الملاك.'})),
+ lab('Collecting a Receivable','العميل دفع جزء من دينه. Cash يزيد وA/R ينقص، والإيراد ما يتكرر لأنه انسجل من قبل.','Dr Cash · Cr Accounts Receivable',[D('c','المقبوض',0,2000,100,0,1,'$')],'خلي الباقي على العميل 500',v=>2000-v.c===500,
+  v=>({bars:[B('Collected',v.c,2000),B('Still owed',2000-v.c,2000)],rows:v.c?[R('Cash',v.c,0),R('Accounts Receivable',0,v.c)]:[],why:'ما فيه إيراد جديد.'}))
+])
+X(3,[
+ lab('Depreciation Adjustment','معدات 12,000 عمرها 5 سنين، يعني 200 كل شهر. نسجل الاستهلاك بالتسوية حتى لو ما طلع كاش.','Dr Depreciation Expense · Cr Accumulated Dep.',[D('m','الشهور',0,12,1,0)],'سجّلي 3 شهور (600)',v=>v.m===3,
+  v=>({bars:[B('Depreciation Expense',200*v.m,2400),B('Book value',12000-200*v.m,12000)],rows:v.m?[R('Depreciation Expense',200*v.m,0),R('Accumulated Depreciation',0,200*v.m)]:[],why:'200 × '+v.m})),
+ lab('Supplies Used','اشتريتي مستلزمات 1,500. آخر الشهر عدّيتي الباقي. المستهلك هو الفرق ويصير مصروف.','Used = Purchased − On hand',[D('l','الباقي بعد الجرد',0,1500,100,1500,1,'$')],'خلي الباقي 400',v=>v.l===400,
+  v=>({bars:[B('Supplies Expense',1500-v.l,1500),B('Supplies (asset)',v.l,1500)],rows:v.l<1500?[R('Supplies Expense',1500-v.l,0),R('Supplies',0,1500-v.l)]:[],why:'المستهلك '+fmt(1500-v.l)})),
+ lab('Accrued Revenue','اشتغلتي ساعات لعميل وما فوترتيه بعد. الإيراد انكسب فنسجله الحين.','Dr Accounts Receivable · Cr Service Revenue',[D('h','ساعات (×40)',0,40,1,0)],'15 ساعة (600)',v=>v.h===15,
+  v=>({bars:[B('Revenue earned',40*v.h,1600)],rows:v.h?[R('Accounts Receivable',40*v.h,0),R('Service Revenue',0,40*v.h)]:[],why:'ما انقبض كاش لسه.'})),
+ lab('Unearned Revenue Earned Over Time','قبضتي 2,400 اشتراك سنة. كل شهر ينتقل 200 من الالتزام للإيراد.','Earned = 2,400 ÷ 12 × months',[D('m','شهور مرّت',0,12,1,0)],'4 شهور (800)',v=>v.m===4,
+  v=>({bars:[B('Revenue earned',200*v.m,2400),B('Unearned left',2400-200*v.m,2400)],rows:v.m?[R('Unearned Revenue',200*v.m,0),R('Service Revenue',0,200*v.m)]:[],why:'الالتزام ينقص بنفس المبلغ.'})),
+ lab('Closing Entries','نقفل الإيرادات والمصاريف والتوزيعات على الأرباح المبقاة عشان تبدأ السنة الجاية من صفر.','RE change = Rev − Exp − Div',[D('dv','Dividends',0,3000,250,0,1,'$')],'التوزيعات 1,000 (RE +1,500)',v=>v.dv===1000,
+  v=>({bars:[B('Revenues',9000,9000),B('Expenses',6500,9000),B('Dividends',v.dv,9000),B('RE change',9000-6500-v.dv,9000)],rows:[],why:'9,000 − 6,500 − '+fmt(v.dv)+' = '+fmt(9000-6500-v.dv)}))
+])
+X(4,[
+ lab('Freight-In and FOB','لو الشحن FOB Shipping point، المشتري يتحمل الشحن ويضيفه لتكلفة المخزون. لو Destination، البائع يتحمل.','Inventory = Price + Freight (if buyer pays)',[D('t','الشروط: 1 Shipping point · 2 Destination',1,2,1,1),D('f','الشحن',0,200,20,0,1,'$')],'شروط 1 والشحن 80 (المخزون 1,080)',v=>v.t===1&&v.f===80,
+  v=>({bars:[B('Inventory cost',1000+(v.t===1?v.f:0),1300),B('Freight paid by buyer',v.t===1?v.f:0,300)],rows:[R('Merchandise Inventory',1000+(v.t===1?v.f:0),0),R('Accounts Payable / Cash',0,1000+(v.t===1?v.f:0))],why:v.t===1?'المشتري يدفع الشحن.':'البائع هو اللي يدفع.'})),
+ lab('Purchase Return','رجعتي بضاعة معيبة للمورد. ننقص المخزون وننقص اللي علينا له.','Dr Accounts Payable · Cr Inventory',[D('u','وحدات مرجّعة (×25)',0,10,1,0)],'رجّعي 4 وحدات (100)',v=>v.u===4,
+  v=>({bars:[B('Returned value',25*v.u,250)],rows:v.u?[R('Accounts Payable',25*v.u,0),R('Merchandise Inventory',0,25*v.u)]:[],why:'المخزون ينقص بتكلفة المرتجع.'})),
+ lab('Multi-step Income Statement','نطلع الربح خطوة خطوة: Gross profit أول، وبعده نطرح مصاريف التشغيل.','Operating income = Gross profit − Opex',[D('o','Operating expenses',0,20000,500,5000,1,'$')],'خلي Operating income = 8,000',v=>20000-v.o===8000,
+  v=>({bars:[B('Net sales',50000,50000),B('COGS',30000,50000),B('Gross profit',20000,50000),B('Operating income',Math.max(0,20000-v.o),50000)],rows:[],why:'20,000 − '+fmt(v.o)+' = '+fmt(20000-v.o)})),
+ lab('Gross Profit Margin','بسعر بيع 100، كل ما زادت التكلفة نقص هامش الربح. الهامش = (البيع − التكلفة) ÷ البيع.','GP% = (Sales − COGS) ÷ Sales',[D('c','تكلفة الوحدة',0,100,5,60,1,'$')],'خلي الهامش 40%',v=>v.c===60,
+  v=>({bars:[B('Gross profit %',100-v.c,100)],rows:[],why:'(100 − '+v.c+') ÷ 100 = '+(100-v.c)+'%'})),
+ lab('Sales Return','العميل رجّع بضاعة. نقلل المبيعات (Sales Returns) وننقص الذمم أو الكاش.','Net sales = Sales − Returns',[D('r','المرتجع',0,1000,50,0,1,'$')],'مرتجع 150 (الصافي 850)',v=>v.r===150,
+  v=>({bars:[B('Sales',1000,1000),B('Returns',v.r,1000),B('Net sales',1000-v.r,1000)],rows:v.r?[R('Sales Returns & Allowances',v.r,0),R('Accounts Receivable',0,v.r)]:[],why:'ننقص المبيعات مو ندخل مصروف.'}))
+])
+X(5,[
+ lab('Weighted Average','10 وحدات بـ10 و10 بـ14. المتوسط 12 للوحدة. كل مباع يطلع بنفس المتوسط.','Avg = Total cost ÷ Units',[D('x','وحدات مباعة',0,20,1,0)],'بيعي 8 وحدات (96)',v=>v.x===8,
+  v=>({bars:[B('COGS',12*v.x,240),B('Ending inventory',240-12*v.x,240)],rows:v.x?[R('Cost of Goods Sold',12*v.x,0),R('Merchandise Inventory',0,12*v.x)]:[],why:'12 × '+v.x})),
+ lab('Lower of Cost or NRV','لو صافي القيمة القابلة للتحقق أقل من التكلفة، ننزّل المخزون للأقل ونسجل خسارة.','Inventory = min(Cost, NRV)',[D('n','NRV',60,130,5,100,1,'$')],'خلي NRV 80 (خسارة 20)',v=>v.n===80,
+  v=>({bars:[B('Cost',100,130),B('NRV',v.n,130),B('Reported',Math.min(100,v.n),130)],rows:v.n<100?[R('Loss on Inventory Write-down',100-v.n,0),R('Merchandise Inventory',0,100-v.n)]:[],why:v.n<100?'نكتب النقص.':'ما فيه تخفيض.'})),
+ lab('Inventory Shrinkage','السجل يقول 500 وحدة والعدّ الفعلي أقل. الفرق ضياع نسجله بالتكلفة (8 للوحدة).','Shrink = (Book − Count) × cost',[D('c','العدّ الفعلي',440,500,5,500)],'عدّ 480 (ضياع 160)',v=>v.c===480,
+  v=>({bars:[B('Shrinkage loss',(500-v.c)*8,480)],rows:v.c<500?[R('Inventory Shortage / COGS',(500-v.c)*8,0),R('Merchandise Inventory',0,(500-v.c)*8)]:[],why:(500-v.c)+' وحدة × 8'})),
+ lab('Days in Inventory','كم يوم تقعد البضاعة عندك؟ نقسم 365 على معدل الدوران.','Days = 365 ÷ Turnover',[D('t','مرات الدوران',1,12,1,1)],'دوران 5 مرات (73 يوم)',v=>v.t===5,
+  v=>({bars:[B('Days in inventory',Math.round(365/v.t),365)],rows:[],why:'365 ÷ '+v.t+' ≈ '+Math.round(365/v.t)+' يوم'}))
+])
+X(6,[
+ lab('Outstanding Checks','الشيكات المعلقة ما وصلت البنك بعد، فننقصها من رصيد البنك عشان يطابق الدفاتر.','Bank − Outstanding checks',[D('oc','شيكات معلقة',0,1500,100,0,1,'$')],'عادلي الدفاتر (4,300): شيكات 700',v=>v.oc===700,
+  v=>({bars:[B('Adjusted bank',5000-v.oc,5000),B('Book balance',4300,5000)],rows:[],why:'5,000 − '+fmt(v.oc)+' = '+fmt(5000-v.oc)})),
+ lab('Control: Cost vs Benefit','الرقابة لازم تكلف أقل من الخسارة المتوقعة. لو التكلفة أكبر فهي مو منطقية.','Cost of control < Expected loss',[D('c','تكلفة الرقابة',0,2000,100,0,1,'$')],'اختاري رقابة تكلفتها 900',v=>v.c===900,
+  v=>({bars:[B('Control cost',v.c,2000),B('Expected loss',1200,2000)],rows:[],why:v.c<1200?'مجدية.':'أغلى من الخسارة.'})),
+ lab('Deposit in Transit','إيداع سجلناه بدفاترنا وما وصل البنك بعد. نضيفه لرصيد البنك.','Bank + Deposits in transit',[D('d','إيداع بالطريق',0,1000,100,0,1,'$')],'خلي الرصيد المعدّل 3,200 (إيداع 500)',v=>v.d===500,
+  v=>({bars:[B('Adjusted bank',2700+v.d,4000),B('Book',3200,4000)],rows:[],why:'2,700 + '+fmt(v.d)+' = '+fmt(2700+v.d)})),
+ lab('Replenish Petty Cash','عند التعويض ندفع مجموع الإيصالات ونسجل المصاريف حسب نوعها.','Replenish = Σ receipts',[D('r','مجموع الإيصالات',0,300,20,0,1,'$')],'إيصالات 240',v=>v.r===240,
+  v=>({bars:[B('Cash left',300-v.r,300),B('Replenish',v.r,300)],rows:v.r?[R('Expenses (by type)',v.r,0),R('Cash',0,v.r)]:[],why:'الصندوق يرجع 300.'}))
+])
+X(7,[
+ lab('Aging of Receivables','الدين الأقدم أخطر. نطبّق نسبة تعثر أعلى على المتأخر ونسبة صغيرة على الجاري.','Allowance = Σ bucket × rate',[D('r','نسبة المتأخر %',0,50,5,10)],'نسبة 20% (المخصص 670)',v=>v.r===20,
+  v=>({bars:[B('Current 7,000 × 1%',70,1500),B('Overdue 3,000 × '+v.r+'%',30*v.r,1500),B('Allowance',70+30*v.r,1500)],rows:[],why:'المجموع '+fmt(70+30*v.r)})),
+ lab('Write-off','لما نتأكد إن العميل ما بيدفع نشطبه من المخصص. صافي الذمم ما يتغير.','Dr Allowance · Cr A/R',[D('w','قيمة الشطب',0,500,50,0,1,'$')],'اشطبي 300',v=>v.w===300,
+  v=>({bars:[B('A/R',2000-v.w,2000),B('Allowance',400-v.w,2000),B('Net A/R',1600,2000)],rows:v.w?[R('Allowance for Doubtful Accounts',v.w,0),R('Accounts Receivable',0,v.w)]:[],why:'الصافي ثابت 1,600.'})),
+ lab('Note Receivable Interest','ورقة قبض 5,000 بفائدة 8% سنويًا. الفائدة تتحسب على الشهور.','Interest = P × rate × months ÷ 12',[D('m','شهور',0,12,1,0)],'6 شهور (200)',v=>v.m===6,
+  v=>({bars:[B('Interest revenue',5000*.08*v.m/12,400)],rows:v.m?[R('Interest Receivable / Cash',5000*.08*v.m/12,0),R('Interest Revenue',0,5000*.08*v.m/12)]:[],why:'5,000 × 8% × '+v.m+'/12'}))
+])
+X(8,[
+ lab('Double-Declining Balance','تكلفة 10,000 وعمر 5 سنين. المعدل 40% يتطبق على القيمة الدفترية مو على التكلفة، فالإهلاك ينزل كل سنة.','Dep = Book value × 2 ÷ Life',[D('y','السنة',1,3,1,1)],'السنة 2 (2,400)',v=>v.y===2,
+  v=>{const a=[4000,2400,1440];return {bars:[B('Year '+v.y+' depreciation',a[v.y-1],4000),B('Book value end',10000-a.slice(0,v.y).reduce((s,x)=>s+x,0),10000)],rows:[R('Depreciation Expense',a[v.y-1],0),R('Accumulated Depreciation',0,a[v.y-1])],why:'40% × القيمة الدفترية بأول السنة'}}),
+ lab('Repair or Improvement?','الصيانة العادية مصروف. التحسين اللي يطوّل العمر أو يزيد الإنتاج يضاف لتكلفة الأصل.','Ordinary → Expense · Betterment → Asset',[D('t','النوع: 1 صيانة عادية · 2 تحسين',1,2,1,1)],'اختاري تحسين (5,000 على الأصل)',v=>v.t===2,
+  v=>({bars:[B('Expense',v.t===1?5000:0,5000),B('Added to asset',v.t===2?5000:0,5000)],rows:[R(v.t===1?'Repairs Expense':'Equipment',5000,0),R('Cash',0,5000)],why:v.t===1?'تنزل على الدخل.':'تدخل في تكلفة الأصل وتتهلك.'})),
+ lab('Depletion of Natural Resources','حقل نفط تكلفته 600,000 وفيه 300,000 برميل. كل برميل مستخرج يحمل 2.','Depletion = Cost ÷ Total units × extracted',[D('b','براميل مستخرجة',0,100000,5000,0)],'استخرجي 50,000 برميل (100,000)',v=>v.b===50000,
+  v=>({bars:[B('Depletion',2*v.b,200000)],rows:v.b?[R('Depletion Expense',2*v.b,0),R('Accumulated Depletion',0,2*v.b)]:[],why:'2 × '+fmt(v.b)})),
+ lab('Amortization of Intangibles','براءة اختراع 20,000 على 10 سنين. نهلكها بالخط المستقيم 2,000 كل سنة.','Amortization = Cost ÷ Life',[D('y','سنوات',0,10,1,0)],'3 سنين (6,000)',v=>v.y===3,
+  v=>({bars:[B('Amortization',2000*v.y,20000),B('Book value',20000-2000*v.y,20000)],rows:v.y?[R('Amortization Expense',2000*v.y,0),R('Patent',0,2000*v.y)]:[],why:'2,000 × '+v.y}))
+])
+X(9,[
+ lab('Current Portion of Long-term Debt','قرض 60,000 نسدده 10,000 كل سنة. اللي يستحق خلال سنة يتصنف متداول، والباقي طويل الأجل.','Current = next 12 months',[D('y','سنوات مرّت',0,5,1,0)],'بعد سنتين (طويل الأجل 30,000)',v=>v.y===2,
+  v=>({bars:[B('Current portion',10000,60000),B('Long-term',Math.max(0,60000-10000*v.y-10000),60000)],rows:[],why:'المتبقي '+fmt(60000-10000*v.y)})
+ )
+])
+
 let S=null
 const val=()=>Object.fromEntries(S.lab.d.map(x=>[x.k,S.v[x.k]*x.mul]))
 function open(ch,i){
@@ -138,7 +230,7 @@ function render(){
  const ctl=L.d.map(x=>'<div class="dl"><label for="d_'+x.k+'">'+x.l+' <output id="o_'+x.k+'" dir="ltr"></output></label><div class="dial" dir="ltr"><button onclick="LABS.step(\''+x.k+'\',-1)" aria-label="أقل">−</button><input id="d_'+x.k+'" type="range" min="'+x.min+'" max="'+x.max+'" step="'+x.step+'" value="'+S.v[x.k]+'" oninput="LABS.set(\''+x.k+'\',this.value)"><button onclick="LABS.step(\''+x.k+'\',1)" aria-label="أكثر">+</button></div></div>').join('')
  const body=dots()+'<article class="lcard lbx"><small>Lab '+ar(S.i+1)+' من '+ar(n)+'</small><h3 dir="ltr">'+esc(L.t)+'</h3><p class="intro">'+L.intro+'</p><div class="formula" dir="ltr">'+esc(L.f)+'</div>'+
   '<div class="try">'+ic('flask',16)+' يلا جرّبي: حرّكي الأرقام وشوفي وش يصير</div>'+ctl+'<div id="lo"></div><div id="goal" class="goal"></div></article>'+
-  '<button class="go" id="nx" disabled onclick="LABS.next()"></button>'
+  '<button class="go" id="nx" onclick="LABS.next()"></button>'
  K.shell('Numbers Lab',K.ISLANDS[S.ch-1][0]+' · '+ar(S.i+1)+' / '+ar(n),body,'labv')
  upd(true)
 }
@@ -152,13 +244,13 @@ function upd(first){
   '<p class="why">'+(r.why||'')+'</p>'
  const met=L.ok(v),g=document.getElementById('goal'),nx=document.getElementById('nx'),last=S.i===LABS[S.ch-1].length-1
  g.className='goal'+(met?' met':'');g.innerHTML=(met?ic('check',18):ic('flask',18))+'<span>الهدف: '+L.goal+'</span>'
- nx.disabled=!met&&!S.hit;nx.innerHTML=(S.hit||met?(last?'ملخص المختبر':'المختبر الجاي'):'حقّقي الهدف عشان تكملين')+(S.hit||met?ic('next',18):'')
+ nx.disabled=false;nx.innerHTML=(last?'ملخص المختبر':'المختبر الجاي')+ic('next',18)
  if(met&&!S.hit&&!first){S.hit=true;sfx('good');K.confetti(60,.8);K.banner('طلع معك','الهدف تحقق');K.award(5);P.labs[S.ch]=Math.max(P.labs[S.ch]||0,S.i+1);savep()}
  if(met&&first)S.hit=S.hit||false
 }
 function set(k,x){S.v[k]=+x;const L=S.lab;if(!S.tk||Date.now()-S.tk>70){S.tk=Date.now();sfx('tap')}upd()}
 function step(k,d){const x=S.lab.d.find(q=>q.k===k),nv=Math.min(x.max,Math.max(x.min,S.v[k]+d*x.step));S.v[k]=nv;const el=document.getElementById('d_'+k);el.value=nv;sfx('tap');upd()}
-function next(){sfx('flip');S.i++;start();reader.scrollTop=0}
+function next(){S.i++;start();reader.scrollTop=0}
 function recap(){
  const labs=LABS[S.ch-1]
  P.labs[S.ch]=labs.length;savep()

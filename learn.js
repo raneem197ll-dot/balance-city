@@ -146,7 +146,7 @@ function shell(title,sub,body,cls='',keep){
   try{if(exam&&!examResult&&modal.open&&paper.querySelector('.examBar'))markHelp()}catch{}
   reader.showModal()
  }
- if(!keep){reader.scrollTop=0;try{r.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.3,1)'})}catch{}}
+ if(!keep){reader.scrollTop=0;}
 }
 reader.addEventListener('close',()=>{stopVoice();fxStop();ambient(false);lastKey=''})
 
@@ -246,22 +246,11 @@ function world(){
  const p=POS[cur-1];lan.setAttribute('cx',p[0]);lan.setAttribute('cy',p[1]-10)
  svg.querySelectorAll('.isl').forEach(g=>g.style.setProperty('--l',g.dataset.ch==cur?.9:0))
 }
-function dive(ch){
- const svg=$q('#wsvg');if(!svg){island(ch);return}
- const [x,y]=POS[ch-1],from=[0,0,WW,WH],to=[x-78,y-82,156,172],t0=performance.now(),D=520
- sfx('whoosh')
- const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2
- const step=now=>{
-  const t=Math.min(1,(now-t0)/D),e=ease(t)
-  svg.setAttribute('viewBox',from.map((v,i)=>(v+(to[i]-v)*e).toFixed(1)).join(' '))
-  if(t<1)requestAnimationFrame(step);else island(ch)
- }
- requestAnimationFrame(step)
-}
+function dive(ch){island(ch)}
 
 /* ---------- island (chapter map) ---------- */
 function island(ch){
- view={name:'island',ch};ambient(false);sfx('flip')
+ view={name:'island',ch};ambient(false)
  const a=branches(ch),n=a.length,dn=doneCount(ch),h=HUE[ch-1],lit=dn>0
  const next=a.findIndex((_,i)=>!lessonDone(ch,i))
  const Hh=n*98+30
@@ -277,7 +266,7 @@ function island(ch){
  const cm=CMAPS[ch-1]
  const body=scene+'<div class="ihead"><b>'+ISLANDS[ch-1][2]+'</b><span>'+ar(dn)+' من '+ar(n)+' محطات</span><div class="bar"><i style="width:'+(dn/n*100)+'%"></i></div></div>'+
  '<div class="trail" style="height:'+Hh+'px"><svg viewBox="0 0 100 '+Hh+'" preserveAspectRatio="none" aria-hidden="true">'+segs+'</svg>'+stops+'</div>'+
- '<div class="tools"><button class="tool" onclick="LN.quiz('+ch+')">'+ic('flask',22)+'<b>Quiz</b><small>١٥ سؤال من كل الفصل</small></button><button class="tool" onclick="LN.cmap('+ch+')">'+ic('graph',22)+'<b>Concept Map</b><small>'+(P.cmaps[ch]?'كمّلتيها':'رتّبي الأفكار بنفسك')+'</small></button><button class="tool" onclick="openBook('+ch+',0,\'lab\')">'+ic('flask',22)+'<b>Numbers Lab</b><small>حرّكي السهم وشوفي القيد</small></button></div>'
+ '<div class="tools"><button class="tool" onclick="LN.quiz('+ch+')">'+ic('flask',22)+'<b>Quiz</b><small>'+ar(QX.count(ch))+' سؤال بالفصل</small></button><button class="tool" onclick="LN.cmap('+ch+')">'+ic('graph',22)+'<b>Concept Map</b><small>'+(P.cmaps[ch]?'كمّلتيها':'رتّبي الأفكار بنفسك')+'</small></button><button class="tool" onclick="openBook('+ch+',0,\'lab\')">'+ic('flask',22)+'<b>Numbers Lab</b><small>حرّكي السهم وشوفي القيد</small></button></div>'
  shell(ISLANDS[ch-1][0],chapters[ch-1],body,'island')
 }
 
@@ -288,12 +277,12 @@ function lesson(ch,i,at=0){
  ambient(false)
  const a=branches(ch),v=a[i],end=branchEnd(ch,i)
  const notes=[];for(let n=v;n<=end;n++)notes.push({k:'note',n})
- const qs=(window.QX?QX.pick(ch,i,8):QZ[ch-1][i]).map(q=>({k:'q',q}))
+ const qs=(window.QX?QX.pick(ch,i,10):QZ[ch-1][i]).map(q=>({k:'q',q}))
  L={ch,i,steps:notes.concat(qs,[{k:'end'}]),s:Math.min(at,notes.length-1),wrong:0,tries:0,solved:false,firstTry:0}
  view={name:'lesson',ch,i};renderStep()
 }
 function quiz(ch){
- ambient(false);const qs=QX.exam(ch,15).map(q=>({k:'q',q}))
+ ambient(false);const qs=QX.exam(ch,20).map(q=>({k:'q',q}))
  L={ch,i:-1,steps:qs.concat([{k:'end'}]),s:0,wrong:0,tries:0,solved:false,firstTry:0}
  view={name:'lesson',ch,i:-1};renderStep()
 }
@@ -322,7 +311,7 @@ function qBody(q){
  let h='<p class="qt" dir="auto">'+q.q+'</p>'
  if(!L.solved&&q.h)h+=(L.hintOn?'<div class="hintbox">'+q.h+'</div>':'<button class="hintb" onclick="LN.hint()">تلميح</button>')
  if(q.t==='m'){
-  h+='<div class="opts">'+L.opts.map((o,k)=>'<button class="opt'+(o.off?' off':'')+(L.sel===k&&!L.solved?' sel':'')+(L.solved&&o.ok?' good':'')+'" '+(L.solved||o.off?'disabled':'')+' onclick="LN.pick('+k+')"'+(/^[A-Za-z]/.test(strip(o.t))?' dir="ltr"':'')+'>'+o.t+'</button>').join('')+'</div>'+(L.solved?'':'<button class="chk wide" '+(L.sel==null?'disabled':'')+' onclick="LN.check()">تحقق من جوابي</button>')
+  h+='<div class="opts">'+L.opts.map((o,k)=>'<button class="opt'+(o.off?' off':'')+(L.sel===k&&!L.solved?' sel':'')+(L.solved&&o.ok?' good':'')+'" '+(L.solved||o.off?'disabled':'')+' onclick="LN.pick('+k+')"'+(/^[A-Za-z]/.test(strip(o.t))?' dir="ltr"':'')+'>'+o.t+'</button>').join('')+'</div>'+''
  }else if(q.t==='n'){
   h+='<div class="nin"><input id="qa" inputmode="decimal" dir="ltr" autocomplete="off" '+(L.solved?'disabled value="'+q.a+'"':'')+' placeholder="اكتبي الرقم" onkeydown="if(event.key===\'Enter\')LN.check()">'+(L.solved?'':'<button class="chk" onclick="LN.check()">تحقق</button>')+'</div>'
  }else{
@@ -353,9 +342,12 @@ function wrongTry(hint){
 }
 function pickOpt(k){
  if(L.solved)return
- sfx('tap');L.sel=k;renderStep()
+ sfx('tap')
+ const q=L.steps[L.s].q,o=L.opts[k]
+ if(o.ok)return right(L.tries===0)
+ o.off=true;wrongTry((q.wx&&q.wx[o.t])||'')
 }
-function hint(){L.hintOn=true;sfx('flip');renderStep()}
+function hint(){L.hintOn=true;renderStep()}
 function reveal(){const o=L.opts.find(x=>x.ok);o.off=false;L.solved=true;L.msg='هذا الجواب الصح، وهذا ليش:';renderStep()}
 function check(){
  if(L.solved)return

@@ -117,7 +117,7 @@ const _zd=window.zoomDocument
 if(_zd)window.zoomDocument=function(){
  const r=_zd.apply(this,arguments),v=$$('docview')
  try{
-  window.LN&&LN.sfx&&LN.sfx('whoosh');speakClip('invoice',v)
+  speakClip('invoice',v)
   const bill=v.querySelector('.bill');if(bill){bill.classList.add('lift');if(!v.querySelector('.stampHint')){const s=document.createElement('div');s.className='stampHint';s.textContent='ORIGINAL';bill.appendChild(s)}}
   if(!v.dataset.tilt){v.dataset.tilt=1
    v.addEventListener('pointermove',e=>{const b=v.querySelector('.bill');if(!b)return;const R=b.getBoundingClientRect(),x=(e.clientX-R.left)/R.width-.5,y=(e.clientY-R.top)/R.height-.5
@@ -155,7 +155,7 @@ window.CHRON_OPEN=()=>{localStorage.removeItem('bc-chron');chronicle()}
   if(lb.hidden&&!was&&lb.innerHTML){
    const g=lb.cloneNode(true);g.hidden=false;g.style.cssText='position:fixed;inset:0;z-index:40;pointer-events:none'
    document.body.appendChild(g)
-   g.animate([{opacity:1,transform:'scale(1)',filter:'blur(0)'},{opacity:0,transform:'scale(1.06)',filter:'blur(6px)'}],{duration:650,easing:'cubic-bezier(.3,.7,.2,1)'}).onfinish=()=>g.remove()
+   g.animate([{opacity:1},{opacity:0}],{duration:300}).onfinish=()=>g.remove()
    try{if(on()){const a=new Audio('audio/start.mp3');a.volume=.9;a.play().catch(()=>{})}}catch{}
   }
   was=lb.hidden
