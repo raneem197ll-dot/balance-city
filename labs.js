@@ -28,7 +28,7 @@ const LABS=[
  {t:'Buy Supplies on Account',intro:'نشتري مستلزمات والمورّد يصبّر علينا: يزيد الأصل Supplies بالـDebit، ويزيد علينا التزام Accounts Payable بالـCredit. ما دفعنا Cash ولا استهلكنا شي.',f:'Dr Supplies  ·  Cr Accounts Payable',
   d:[D('x','قيمة الطلب (بالمئة)',0,50,1,0,100,'$')],goal:'اشتري مستلزمات بـ 2,500',ok:v=>v.x===2500,
   out:v=>({bars:[B('Supplies',v.x,5000),B('Accounts Payable',v.x,5000),B('Cash',0,5000)],rows:v.x?[R('Supplies',v.x,0),R('Accounts Payable',0,v.x)]:[],why:'Cash ثابت: الشراء بالآجل.'})},
- {t:'Compound Entry',intro:'أحيانًا عملية وحدة تتوزع على أكثر من حساب. فاتورة وحدة فيها استشارة وإيجار معدات: حقك كامل في A/R مدين، وبالمقابل سطرين Credit.',f:'Dr A/R = Σ Cr revenues',
+ {t:'Compound Entry',intro:'أحيانًا عملية وحدة تتوزع على أكثر من حساب. فاتورة وحدة فيها استشارة وإيجار معدات: حقك كامل في A/R Debit، وبالمقابل سطرين Credit.',f:'Dr A/R = Σ Cr revenues',
   d:[D('c','Consulting Revenue',0,3000,100,1000,1,'$'),D('rn','Rent Revenue',0,1000,50,0,1,'$')],goal:'خلّي الاستشارة 1,600 والإيجار 300',ok:v=>v.c===1600&&v.rn===300,
   out:v=>({bars:[B('A/R',v.c+v.rn,4000),B('Consulting',v.c,4000),B('Rent',v.rn,4000)],rows:[R('Accounts Receivable',v.c+v.rn,0)].concat(v.c?[R('Consulting Revenue',0,v.c)]:[],v.rn?[R('Rent Revenue',0,v.rn)]:[]),why:'مجموع Dr = '+fmt(v.c+v.rn)+' ومجموع Cr = '+fmt(v.c+v.rn)})}
 ],
@@ -75,7 +75,7 @@ const LABS=[
   out:v=>({bars:[B('Receipts',v.x,200),B('Cash left',200-v.x,200)],rows:v.x?[R('Supplies Expense',v.x,0),R('Cash',0,v.x)]:[],why:'عند التعويض ندفع '+fmt(v.x)+' ونرجّع الصندوق 200.'})},
  {t:'Cash Short and Over',intro:'الكاشير يفترض عنده 625 حسب السجل، بس العدّ الفعلي مختلف. الفرق ما نخفيه: نسجله في Cash Short and Over.',f:'Shortage = Register − Counted',
   d:[D('c','الكاش اللي انعدّ',600,640,1,625,1,'$')],goal:'خلّي العدّ 621 (عجز 4)',ok:v=>v.c===621,
-  out:v=>({bars:[B('Register',625,640),B('Counted',v.c,640),B('Short/Over',Math.abs(625-v.c),20)],rows:[R('Cash',v.c,0)].concat(625>v.c?[R('Cash Short and Over',625-v.c,0)]:[],[R('Sales Revenue',0,625)]).concat(v.c>625?[R('Cash Short and Over',0,v.c-625)]:[]),why:v.c===625?'متطابق.':625>v.c?'عجز Shortage: مصروف مدين.':'زيادة Over: دائن.'})},
+  out:v=>({bars:[B('Register',625,640),B('Counted',v.c,640),B('Short/Over',Math.abs(625-v.c),20)],rows:[R('Cash',v.c,0)].concat(625>v.c?[R('Cash Short and Over',625-v.c,0)]:[],[R('Sales Revenue',0,625)]).concat(v.c>625?[R('Cash Short and Over',0,v.c-625)]:[]),why:v.c===625?'متطابق.':625>v.c?'عجز Shortage: مصروف Debit.':'زيادة Over: Credit.'})},
  {t:'Bank Reconciliation',intro:'رصيد البنك غير رصيد دفاترك. جهة البنك: نزيد الإيداعات في الطريق وننقص الشيكات المعلّقة. جهة الدفاتر: ننقص الرسوم. بعد التعديل لازم يتطابقون.',f:'Adjusted bank = Adjusted book',
   d:[D('dit','Deposits in transit',0,1000,100,0,1,'$'),D('oc','Outstanding checks',0,1500,100,0,1,'$'),D('fee','Bank service charge',0,100,10,0,1,'$')],goal:'خلّي الرصيدين المعدّلين متساويين (كل البنود أكبر من صفر)',ok:v=>v.dit>0&&v.oc>0&&v.fee>0&&5200+v.dit-v.oc===4850-v.fee,
   out:v=>({bars:[B('Adjusted bank',5200+v.dit-v.oc,6000),B('Adjusted book',4850-v.fee,6000)],rows:[],why:'بنك: 5,200 + '+fmt(v.dit)+' − '+fmt(v.oc)+' = '+fmt(5200+v.dit-v.oc)+'  |  دفاتر: 4,850 − '+fmt(v.fee)+' = '+fmt(4850-v.fee)})}
@@ -133,11 +133,11 @@ X(1,[
   v=>({bars:[B('Accrual revenue',1000,1000),B('Cash basis',v.c,1000)],rows:[R('Cash',v.c,0),R('Accounts Receivable',1000-v.c,0),R('Service Revenue',0,1000)].filter(x=>x[1]||x[2]),why:'الفرق '+fmt(1000-v.c)+' يظهر ذمم مدينة.'}))
 ])
 X(2,[
- lab('Normal Balances','كل نوع حساب يزيد من جهة معينة. الأصول والمصاريف تزيد بالمدين، والباقي بالدائن.','Assets & Expenses ↑ Dr · others ↑ Cr',[D('k','النوع: 1 أصل · 2 التزام · 3 حقوق · 4 إيراد · 5 مصروف',1,5,1,1),D('s','الجهة: 1 Debit · 2 Credit',1,2,1,1)],'اجعلي الإيراد يزيد (Credit)',v=>v.k===4&&v.s===2,
+ lab('Normal Balances','كل نوع حساب يزيد من جهة معينة. الأصول والمصاريف تزيد في Debit، والباقي في Credit.','Assets & Expenses ↑ Dr · others ↑ Cr',[D('k','النوع: 1 أصل · 2 التزام · 3 حقوق · 4 إيراد · 5 مصروف',1,5,1,1),D('s','الجهة: 1 Debit · 2 Credit',1,2,1,1)],'اجعلي الإيراد يزيد (Credit)',v=>v.k===4&&v.s===2,
   v=>{const dn=v.k===1||v.k===5,inc=(v.s===1)===dn;return {bars:[B(inc?'Increase':'Decrease',1,1)],rows:[],why:(['','Asset','Liability','Equity','Revenue','Expense'][v.k])+' '+(inc?'يزيد':'ينقص')+' بالـ'+(v.s===1?'Debit':'Credit')}}),
- lab('Trial Balance','مجموع المدين لازم يساوي مجموع الدائن. لو ما تساووا فيه خطأ في التسجيل.','Σ Debits = Σ Credits',[D('cash','Cash (Dr)',0,20000,500,5000,1,'$')],'وازني الميزان (المدين = 15,000)',v=>v.cash+2000===15000,
+ lab('Trial Balance','مجموع Debit لازم يساوي مجموع Credit. لو ما تساووا فيه خطأ في التسجيل.','Σ Debits = Σ Credits',[D('cash','Cash (Dr)',0,20000,500,5000,1,'$')],'وازني الميزان (Debit = 15,000)',v=>v.cash+2000===15000,
   v=>({bars:[B('Debits',v.cash+2000,20000),B('Credits',15000,20000)],rows:[R('Cash',v.cash,0),R('Supplies',2000,0),R('A/P + Equity',0,15000)],why:v.cash+2000===15000?'متوازن.':'الفرق '+fmt(Math.abs(v.cash+2000-15000))})),
- lab('Pay Rent','دفعتي إيجار: المصروف يزيد بالمدين، والكاش ينقص بالدائن. القيد دايمًا متوازن.','Dr Rent Expense · Cr Cash',[D('x','الإيجار',0,2000,100,0,1,'$')],'ادفعي 1,200',v=>v.x===1200,
+ lab('Pay Rent','دفعتي إيجار: المصروف يزيد في Debit، والكاش ينقص في Credit. القيد دايمًا متوازن.','Dr Rent Expense · Cr Cash',[D('x','الإيجار',0,2000,100,0,1,'$')],'ادفعي 1,200',v=>v.x===1200,
   v=>({bars:[B('Rent Expense',v.x,2000),B('Cash decrease',v.x,2000)],rows:v.x?[R('Rent Expense',v.x,0),R('Cash',0,v.x)]:[],why:'المصروف يقلل حقوق الملاك.'})),
  lab('Collecting a Receivable','العميل دفع جزء من دينه. Cash يزيد وA/R ينقص، والإيراد ما يتكرر لأنه انسجل من قبل.','Dr Cash · Cr Accounts Receivable',[D('c','المقبوض',0,2000,100,0,1,'$')],'خلي الباقي على العميل 500',v=>2000-v.c===500,
   v=>({bars:[B('Collected',v.c,2000),B('Still owed',2000-v.c,2000)],rows:v.c?[R('Cash',v.c,0),R('Accounts Receivable',0,v.c)]:[],why:'ما فيه إيراد جديد.'}))

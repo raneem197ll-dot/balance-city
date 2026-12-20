@@ -24,7 +24,7 @@ function draw(){
  const pair=m.final?m.pair:m.tx.length===4
  host.innerHTML=R.map((r,i)=>(pair&&i%2===0?'<h4 class="en">قيد '+(i/2+1)+'</h4>':'')+
   '<div class="ln'+(r.side?' '+r.side.toLowerCase():'')+(open===i?' open':'')+'"><div class="lt"><b>'+(i+1)+'</b><button class="acc'+(r.acct?' on':'')+'" onclick="LG.open('+i+')" dir="ltr">'+(r.acct?esc(r.acct):'اختاري الحساب')+'</button></div>'+
-  '<div class="lt2"><div class="sd"><button class="'+(r.side==='Dr'?'on dr':'')+'" onclick="LG.side('+i+',\'Dr\')">Dr مدين</button><button class="'+(r.side==='Cr'?'on cr':'')+'" onclick="LG.side('+i+',\'Cr\')">Cr دائن</button></div>'+
+  '<div class="lt2"><div class="sd"><button class="'+(r.side==='Dr'?'on dr':'')+'" onclick="LG.side('+i+',\'Dr\')">Dr</button><button class="'+(r.side==='Cr'?'on cr':'')+'" onclick="LG.side('+i+',\'Cr\')">Cr</button></div>'+
   '<input class="am" inputmode="decimal" dir="ltr" placeholder="المبلغ" value="'+esc(r.amt)+'" oninput="LG.amt('+i+',this.value)" aria-label="مبلغ السطر '+(i+1)+'"></div>'+
   (amts.length?'<div class="tags">'+amts.map(a=>'<button onclick="LG.tag('+i+','+a+')">$'+fmt(a)+'</button>').join('')+'</div>':'')+
   (open===i?'<div class="shelf"><input class="srch" placeholder="دوّري على حساب" dir="ltr" value="'+esc(q)+'" oninput="LG.find(this.value)"><div class="cl">'+names.filter(n=>!q||n.toLowerCase().includes(q.toLowerCase())).map(n=>'<button class="'+(r.acct===n?'on':'')+'" onclick="LG.pick('+i+',\''+esc(n).replace(/'/g,'&#39;')+'\')" dir="ltr">'+esc(n)+'</button>').join('')+'</div></div>':'')+'</div>').join('')+scale()
