@@ -50,7 +50,7 @@ function big(){
  let pop=''
  if(C.focus){
   const n=M.n.find(x=>x[0]===C.focus),[,en,txt,rule]=K.noteOf(n[4])
-  pop='<div class="npop" style="--c:'+COL[n[3]%COL.length]+'"><button class="x" onclick="LN.cm.node(null)" aria-label="إغلاق">'+ic('close',16)+'</button><b dir="ltr">'+esc(n[2])+'</b><div class="formula" dir="ltr">'+rule+'</div><p>'+txt+'</p><div class="sa"><button class="ck" onclick="LN.cm.open('+n[4]+')">'+ic('book',16)+' افتحي درسها</button><button class="say" onclick="LN.say('+n[4]+')">'+ic('speaker',16)+'</button></div></div>'
+  pop='<div class="npop" style="--c:'+COL[n[3]%COL.length]+'"><button class="x" onclick="LN.cm.node(null)" aria-label="إغلاق">'+ic('close',16)+'</button><b dir="ltr">'+esc(n[2])+'</b><div class="formula" dir="ltr">'+rule+'</div><p>'+txt+'</p><div class="sa"><button class="ck" onclick="LN.cm.open('+n[4]+')">'+ic('book',16)+' افتحي درسها</button></div></div>'
  }
  return '<div class="cprog"><b>'+(done?'خريطتك كاملة':K.ar(total-left.length)+' من '+K.ar(total)+' خانات')+'</b><div class="bar"><i style="width:'+((total-left.length)/total*100)+'%"></i></div></div>'+
   '<p class="muted pad">'+(done?'اضغطي أي فكرة وتفتح لك شرحها، أو افتحي Full Map.':'اختاري المصطلح من الأسفل وبعدين الخانة اللي تناسبه.')+'</p>'+
@@ -74,7 +74,7 @@ function full(){
     if(!sv)return '<button class="lf blank" onclick="LN.cm.leaf('+n+')"><span class="clue">'+esc(strip(rule)).slice(0,60)+'</span><small>'+esc(strip(txt)).slice(0,74)+'…</small><i>?</i></button>'
     return '<div class="lf ok"><b dir="ltr">'+esc(en)+'</b><div class="formula" dir="ltr">'+rule+'</div></div>'
    }
-   if(open)return '<article class="lf open'+(ok?' learned':'')+'"><button class="lfx" onclick="LN.cm.flip('+n+')" aria-label="إغلاق">'+ic('close',14)+'</button><b dir="ltr">'+esc(en)+'</b><div class="formula" dir="ltr">'+rule+'</div><p>'+txt+'</p><div class="sa"><button class="ck'+(ok?' on':'')+'" onclick="LN.cm.learn('+n+')">'+ic('check',16)+' '+(ok?'فهمتها':'فهمتها؟')+'</button><button class="say" onclick="LN.say('+n+')">'+ic('speaker',16)+'</button></div></article>'
+   if(open)return '<article class="lf open'+(ok?' learned':'')+'"><button class="lfx" onclick="LN.cm.flip('+n+')" aria-label="إغلاق">'+ic('close',14)+'</button><b dir="ltr">'+esc(en)+'</b><div class="formula" dir="ltr">'+rule+'</div><p>'+txt+'</p><div class="sa"><button class="ck'+(ok?' on':'')+'" onclick="LN.cm.learn('+n+')">'+ic('check',16)+' '+(ok?'فهمتها':'فهمتها؟')+'</button></div></article>'
    return '<button class="lf'+(ok?' learned':'')+'" onclick="LN.cm.flip('+n+')"><b dir="ltr">'+esc(en)+'</b><small>ص '+K.ar(n)+'</small>'+(ok?'<i class="tick">'+ic('check',13)+'</i>':'')+'</button>'
   }).join('')
   const bank=C.quiz&&!solved?'<div class="fbank">'+shuffleKey(ch,i,ls).filter(t=>!ls.some(n=>C.q[n]&&K.noteOf(n)[1]===t&&false)).map(t=>'<button class="chip'+(C.sel2===t?' sel':'')+(usedTitle(ls,t)?' used':'')+'" style="--c:'+c+'" '+(usedTitle(ls,t)?'disabled':'')+' onclick="LN.cm.pick(\''+esc(t).replace(/'/g,'&#39;')+'\')"><b dir="ltr">'+esc(t)+'</b></button>').join('')+'</div>':''
@@ -96,8 +96,8 @@ const H={
  slot(id){
   if(C.sel&&String(C.sel).indexOf('slot:')!==0){
    if(C.sel===id){C.fill[id]=id;C.sel=null;sfx('coin');K.award(5)
-    if(C.M.hide.every(x=>C.fill[x])){P.cmaps[C.ch]=true;savep();render();setTimeout(()=>{K.chime(true);K.confetti(170,1.2);K.banner('Big Picture كاملة!','كل خانة فيها +5 نقاط')},80);return}
-   }else{sfx('bad');K.banner('مو مكانها، جرّبي ثانية','');C.sel=null}
+    if(C.M.hide.every(x=>C.fill[x])){P.cmaps[C.ch]=true;savep();render();setTimeout(()=>{K.chime(true);K.confetti(170,1.2);K.banner('الخريطة اكتملت','+5 على كل خانة')},80);return}
+   }else{sfx('bad');K.banner('مو مكانها، عيدي','');C.sel=null}
    keepY(render)
   }else{sfx('tap');C.sel=C.sel==='slot:'+id?null:'slot:'+id;keepY(render)}
  },
@@ -117,10 +117,10 @@ const H={
    const a=K.branches(C.ch),i=Math.max(0,a.findLastIndex(x=>x<=n)),ls=leaves(C.ch,i)
    if(ls.every(x=>C.q[x])){
     P.fm[C.ch]=P.fm[C.ch]||{};P.fm[C.ch][i]=1;savep()
-    setTimeout(()=>{sfx('good');K.confetti(90,1);K.banner('فرع كامل!',branchNames[C.ch-1][i])},60)
-    if(a.every((_,j)=>fmDone(C.ch,j)))setTimeout(()=>{K.chime(true);K.confetti(180,1.3);K.banner('خريطة الفصل كلها عندك يا إمبراطور','صدّريها صورة')},900)
+    setTimeout(()=>{sfx('good');K.confetti(90,1);K.banner('خلص الفرع',branchNames[C.ch-1][i])},60)
+    if(a.every((_,j)=>fmDone(C.ch,j)))setTimeout(()=>{K.chime(true);K.confetti(180,1.3);K.banner('الفصل كله عندك','صدّريها صورة')},900)
    }
-  }else{sfx('bad');K.banner('مو هذا، شوفي المعادلة وعيدي','')}
+  }else{sfx('bad');K.banner('لا مو هذا، شوفي المعادلة','')}
   keepY(render)
  },
  pick(t){sfx('tap');C.sel2=C.sel2===t?null:t;keepY(render)},

@@ -329,7 +329,7 @@ function right(first){
  const xp=first?10:5,q=L.steps[L.s].q
  award(xp)
  if(first){const c=pick(['praise1','praise2','praise3']);L.msg=CLIP[c];play(c)}else{L.msg='تمام، طلعت معك!';play('praise3')}
- chime(false);confetti(first?70:35,first?1:.7);banner(first?'كفو يا إمبراطور!':'تمام!','+'+xp+' نقطة خبرة')
+ chime(false);confetti(first?70:35,first?1:.7);banner(first?'كفو!':'تمام','+'+xp+' نقطة خبرة')
  renderStep()
 }
 function wrongTry(hint){

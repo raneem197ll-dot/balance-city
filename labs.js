@@ -153,7 +153,7 @@ function upd(first){
  const met=L.ok(v),g=document.getElementById('goal'),nx=document.getElementById('nx'),last=S.i===LABS[S.ch-1].length-1
  g.className='goal'+(met?' met':'');g.innerHTML=(met?ic('check',18):ic('flask',18))+'<span>الهدف: '+L.goal+'</span>'
  nx.disabled=!met&&!S.hit;nx.innerHTML=(S.hit||met?(last?'ملخص المختبر':'المختبر الجاي'):'حقّقي الهدف عشان تكملين')+(S.hit||met?ic('next',18):'')
- if(met&&!S.hit&&!first){S.hit=true;sfx('good');K.confetti(60,.8);K.banner('أحسنتي!','الهدف تحقق');K.award(5);P.labs[S.ch]=Math.max(P.labs[S.ch]||0,S.i+1);savep()}
+ if(met&&!S.hit&&!first){S.hit=true;sfx('good');K.confetti(60,.8);K.banner('طلع معك','الهدف تحقق');K.award(5);P.labs[S.ch]=Math.max(P.labs[S.ch]||0,S.i+1);savep()}
  if(met&&first)S.hit=S.hit||false
 }
 function set(k,x){S.v[k]=+x;const L=S.lab;if(!S.tk||Date.now()-S.tk>70){S.tk=Date.now();sfx('tap')}upd()}
