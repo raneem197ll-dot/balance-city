@@ -258,7 +258,7 @@ function island(ch){
  const segs=pts.slice(0,-1).map((p,i)=>{const q=pts[i+1];return '<path d="M'+p[0]+' '+p[1]+'C'+p[0]+' '+(p[1]+52)+' '+q[0]+' '+(q[1]-52)+' '+q[0]+' '+q[1]+'" class="seg'+(lessonDone(ch,i)?' ok':'')+'"/>'}).join('')
  const stops=a.map((v,i)=>{
   const d=lessonDone(ch,i),st=d?d.stars:0,left=i%2===0
-  return '<button class="stop'+(d?' ok':'')+(i===next?' now':'')+'" style="left:'+pts[i][0]+'%;top:'+pts[i][1]+'px" onclick="LN.lesson('+ch+','+i+')" aria-label="'+esc(branchNames[ch-1][i])+'"><span class="sn">'+ar(i+1)+'</span><span class="ss">'+starRow(st,11)+'</span></button>'+
+  return '<button class="lstop'+(d?' ok':'')+(i===next?' now':'')+'" style="left:'+pts[i][0]+'%;top:'+pts[i][1]+'px" onclick="LN.part('+ch+','+i+')" aria-label="'+esc(branchNames[ch-1][i])+'"><span class="sn">'+ar(i+1)+'</span><span class="ss">'+starRow(st,11)+'</span></button>'+
   '<div class="sl '+(left?'sr':'sle')+'" style="top:'+(pts[i][1]-20)+'px;'+(left?'left:calc('+pts[i][0]+'% + 44px)':'right:calc('+(100-pts[i][0])+'% + 44px)')+'"><b>'+branchNames[ch-1][i]+'</b><small dir="ltr">'+esc(noteOf(v)[1])+'</small></div>'
  }).join('')
  const scene='<svg class="iscene" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="isky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1620"/><stop offset="1" stop-color="hsl('+h+',38%,32%)"/></linearGradient></defs><rect width="400" height="190" fill="url(#isky)"/>'+stars(40,400,110,ch*13)+'<circle cx="330" cy="40" r="15" fill="#f3ead3" opacity=".9"/><circle cx="324" cy="36" r="15" fill="#2a1620" opacity="0"/>'+
@@ -286,6 +286,34 @@ function quiz(ch){
  L={ch,i:-1,steps:qs.concat([{k:'end'}]),s:0,wrong:0,tries:0,solved:false,firstTry:0}
  view={name:'lesson',ch,i:-1};renderStep()
 }
+const dpool={}
+function drill(ch,i,page=0){
+ ambient(false)
+ const key=ch+'-'+i,per=12
+ if(!dpool[key]||page===0)dpool[key]=shuffle(QX.all(ch,i))
+ if(page*per>=dpool[key].length)page=0
+ const qs=dpool[key].slice(page*per,(page+1)*per).map(q=>({k:'q',q}))
+ L={ch,i,drill:page,steps:qs.concat([{k:'end'}]),s:0,wrong:0,tries:0,solved:false,firstTry:0}
+ view={name:'lesson',ch,i};renderStep()
+}
+function drillEnd(){
+ const {ch,i}=L,tot=L.steps.length-1,ok=Math.max(0,tot-L.wrong)
+ setTimeout(()=>{chime(true);confetti(60,1)},100)
+ return '<article class="lcard fin" dir="ltr"><h3>Round done</h3><p>'+ok+' / '+tot+' without a mistake.</p><small>'+esc(noteOf(branches(ch)[i])[1])+' · more rounds give new questions</small></article><div class="endbtns" dir="ltr"><button class="go" onclick="LN.drill('+ch+','+i+','+(L.drill+1)+')">12 more questions'+ic('next',18)+'</button><button class="ghost" onclick="LN.part('+ch+','+i+')">Back to this part</button></div>'
+}
+function part(ch,i){
+ ambient(false);view={name:'part',ch,i}
+ const a=branches(ch),v=a[i],end=branchEnd(ch,i),n=end-v+1,d=lessonDone(ch,i),qc=QX.all(ch,i).length
+ const labs=(window.LABS&&LABS.forPart)?LABS.forPart(ch,i):[]
+ let rows='';for(let k=v;k<=end;k++){const x=noteOf(k);rows+='<button class="pn" onclick="LN.lesson('+ch+','+i+','+(k-v)+')"><b dir="ltr">'+esc(x[1])+'</b><small>ص '+ar(k)+'</small></button>'}
+ const body='<div class="ihead"><b>'+branchNames[ch-1][i]+'</b><span dir="ltr">'+esc(noteOf(v)[1])+' · '+n+' notes · '+qc+' questions</span></div>'+
+ '<div class="tools ptools"><button class="tool" onclick="LN.lesson('+ch+','+i+')">'+ic('book',22)+'<b>1 · Study</b><small>'+ar(n)+' نقاط من الملف'+(d?' · تم ✓':'')+'</small></button>'+
+ '<button class="tool" onclick="LN.drill('+ch+','+i+')">'+ic('flask',22)+'<b>2 · Questions</b><small>'+ar(qc)+' سؤال لهذا الجزء فقط</small></button>'+
+ '<button class="tool" onclick="LN.summary('+ch+')">'+ic('graph',22)+'<b>3 · Concept Map</b><small>خريطة الفصل وفيها هذا الجزء</small></button>'+
+ (labs.length?'<button class="tool" onclick="LABS.open('+ch+','+labs[0]+')">'+ic('flask',22)+'<b>4 · Numbers Lab</b><small>'+ar(labs.length)+' مختبر لهذا الجزء</small></button>':'<button class="tool off" disabled>'+ic('flask',22)+'<b>4 · Numbers Lab</b><small>هذا الجزء كلام بدون أرقام</small></button>')+'</div>'+
+ '<h4 class="pnh">Inside this part</h4><div class="pnotes">'+rows+'</div><button class="ghost" onclick="LN.island('+ch+')">رجوع للجزيرة</button>'
+ shell(branchNames[ch-1][i],ISLANDS[ch-1][0],body,'island')
+}
 function dots(){return '<div class="dots" aria-hidden="true">'+L.steps.slice(0,-1).map((s,k)=>'<i class="'+(k<L.s?'ok':k===L.s?'on':'')+(s.k==='q'?' q':'')+'"></i>').join('')+'</div>'}
 function renderStep(){
  const st=L.steps[L.s],ch=L.ch,i=L.i,name=i<0?'Chapter '+ch+' Quiz':branchNames[ch-1][i]
@@ -296,7 +324,7 @@ function renderStep(){
   '<button class="go" onclick="LN.next()">'+(L.steps[L.s+1].k==='q'?'جاهزة تجرّبين؟':'فهمتها، كمّلي')+''+ic('next',18)+'</button>'
  }else if(st.k==='q'){
   const qn=L.steps.slice(0,L.s).filter(x=>x.k==='q').length+1,tot=L.steps.filter(x=>x.k==='q').length
-  b=dots()+'<article class="lcard qc"><small>جرّبي بنفسك · سؤال '+ar(qn)+' من '+ar(tot)+'</small>'+qBody(st.q)+'</article>'
+  b=dots()+'<article class="lcard qc"><small>Question '+qn+' of '+tot+'</small>'+qBody(st.q)+'</article>'
  }else{
   const stars=L.wrong===0?3:L.wrong<=2?2:1
   b=endView(stars)
@@ -309,33 +337,33 @@ function qBody(q){
  if(!L.opts&&q.t==='m')L.opts=shuffle(q.o.map((t,i)=>({t,ok:i===0})))
  if(q.t==='e'&&!L.board)L.board={sel:null,pl:{},bad:[],names:shuffle(q.rows.map(r=>r[0]).concat(q.dis))}
  let h='<p class="qt" dir="auto">'+q.q+'</p>'
- if(!L.solved&&q.h)h+=(L.hintOn?'<div class="hintbox">'+q.h+'</div>':'<button class="hintb" onclick="LN.hint()">تلميح</button>')
+ if(!L.solved&&q.h)h+=(L.hintOn?'<div class="hintbox">'+q.h+'</div>':'<button class="hintb" onclick="LN.hint()">Hint</button>')
  if(q.t==='m'){
   h+='<div class="opts">'+L.opts.map((o,k)=>'<button class="opt'+(o.off?' off':'')+(L.sel===k&&!L.solved?' sel':'')+(L.solved&&o.ok?' good':'')+'" '+(L.solved||o.off?'disabled':'')+' onclick="LN.pick('+k+')"'+(/^[A-Za-z]/.test(strip(o.t))?' dir="ltr"':'')+'>'+o.t+'</button>').join('')+'</div>'+''
  }else if(q.t==='n'){
-  h+='<div class="nin"><input id="qa" inputmode="decimal" dir="ltr" autocomplete="off" '+(L.solved?'disabled value="'+q.a+'"':'')+' placeholder="اكتبي الرقم" onkeydown="if(event.key===\'Enter\')LN.check()">'+(L.solved?'':'<button class="chk" onclick="LN.check()">تحقق</button>')+'</div>'
+  h+='<div class="nin"><input id="qa" inputmode="decimal" dir="ltr" autocomplete="off" '+(L.solved?'disabled value="'+q.a+'"':'')+' placeholder="Type the number" onkeydown="if(event.key===\'Enter\')LN.check()">'+(L.solved?'':'<button class="chk" onclick="LN.check()">Check</button>')+'</div>'
  }else{
   const B=L.board,rows=q.rows
   const chip=nm=>{const r=rows.find(x=>x[0]===nm);return '<button class="chip'+(B.sel===nm?' sel':'')+(B.bad.includes(nm)?' bad':'')+'" '+(L.solved?'disabled':'')+' onclick="LN.chip(\''+esc(nm).replace(/'/g,'&#39;')+'\')" dir="ltr"><b>'+esc(nm)+'</b>'+(B.pl[nm]&&r?'<i>'+fmt(r[1])+'</i>':'')+'</button>'}
   const col=(s,t)=>'<div class="col '+s.toLowerCase()+'" onclick="LN.drop(\''+s+'\')"><h4 dir="ltr">'+t+'</h4><div class="drop">'+B.names.filter(nm=>B.pl[nm]===s).map(chip).join('')+'</div></div>'
-  h+='<div class="eboard">'+col('Dr','Debit · يسار')+col('Cr','Credit · يمين')+'</div><p class="muted">اضغطي على الحساب وبعدين على العمود اللي يناسبه.</p><div class="bank">'+B.names.filter(nm=>!B.pl[nm]).map(chip).join('')+'</div>'+(L.solved?'':'<button class="chk wide" onclick="LN.check()">تحقق من القيد</button>')
+  h+='<div class="eboard">'+col('Dr','Debit · left')+col('Cr','Credit · right')+'</div><p class="muted">Tap an account, then tap the column it belongs to.</p><div class="bank">'+B.names.filter(nm=>!B.pl[nm]).map(chip).join('')+'</div>'+(L.solved?'':'<button class="chk wide" onclick="LN.check()">Check entry</button>')
  }
  if(L.msg)h+='<div class="msg '+(L.solved?'good':'bad')+'">'+L.msg+'</div>'
- if(!L.solved&&L.tries>=2&&q.t==='m')h+='<button class="ghost" onclick="LN.reveal()">وريني الجواب والشرح</button>'
- if(L.solved)h+='<div class="ex">'+(q.e)+'</div><button class="go" onclick="LN.next()">'+(L.steps[L.s+1].k==='end'?'شوفي نتيجتك':'السؤال الجاي')+''+ic('next',18)+'</button>'
+ if(!L.solved&&L.tries>=2&&q.t==='m')h+='<button class="ghost" onclick="LN.reveal()">Show me the answer</button>'
+ if(L.solved){const ans=q.t==='m'?(L.opts.find(o=>o.ok)||{}).t:q.t==='n'?fmt(q.a):'';h+='<div class="ex en" dir="ltr">'+(ans?'<b>Answer:</b> '+ans+'<br>':'')+(q.x?esc(q.x):'')+'</div>'+(q.e?(L.arOn?'<div class="ex">'+q.e+'</div>':'<button class="ghost" onclick="LN.arx()">اشرحيها بالعربي</button>'):'')+'<button class="go" onclick="LN.next()" dir="ltr">'+(L.steps[L.s+1].k==='end'?'See result':'Next question')+''+ic('next',18)+'</button>'}
  return h
 }
 function right(first){
  L.solved=true
  const xp=first?10:5,q=L.steps[L.s].q
  award(xp)
- if(first){const c=pick(['praise1','praise2','praise3']);L.msg=CLIP[c];play(c)}else{L.msg='تمام، طلعت معك!';play('praise3')}
- chime(false);confetti(first?70:35,first?1:.7);banner(first?'كفو!':'تمام','+'+xp+' نقطة خبرة')
+ L.msg=first?'Correct!':'Correct, got it.'
+ chime(false);confetti(first?70:35,first?1:.7);banner(first?'Correct!':'Got it','+'+xp+' XP')
  renderStep()
 }
 function wrongTry(hint){
  L.wrong++;L.tries++
- const c=L.tries===1?'retry1':'retry2';L.msg=CLIP[c]+(hint?' '+hint:'');play(c)
+ L.msg=(hint||'Not quite. Try again.')
  sfx('bad')
  renderStep()
  const card=$q('.qc');card&&card.classList.add('shake')
@@ -347,8 +375,9 @@ function pickOpt(k){
  if(o.ok)return right(L.tries===0)
  o.off=true;wrongTry((q.wx&&q.wx[o.t])||'')
 }
+function arx(){L.arOn=true;renderStep()}
 function hint(){L.hintOn=true;renderStep()}
-function reveal(){const o=L.opts.find(x=>x.ok);o.off=false;L.solved=true;L.msg='هذا الجواب الصح، وهذا ليش:';renderStep()}
+function reveal(){const o=L.opts.find(x=>x.ok);o.off=false;L.solved=true;L.msg='This is the right answer:';renderStep()}
 function check(){
  if(L.solved)return
  const q=L.steps[L.s].q
@@ -361,10 +390,10 @@ function check(){
  }
  if(q.t==='n'){
   const el=$q('#qa');const v=parseFloat((el.value||'').replace(/[,،٬\s]/g,'').replace(/[٠-٩]/g,d=>AR.indexOf(d)))
-  if(isNaN(v)){banner('اكتبي رقم أول','');return}
+  if(isNaN(v)){banner('Type a number first','');return}
   if(Math.abs(v-q.a)<=q.tol)return right(L.tries===0)
-  if(L.tries>=2){L.solved=true;L.wrong+=0;L.msg='الجواب '+fmt(q.a)+'، وهذا شرحه:';play('retry2');renderStep();return}
-  wrongTry(v<q.a?'الرقم أكبر من كذا شوي.':'الرقم أصغر من كذا شوي.')
+  if(L.tries>=2){L.solved=true;L.wrong+=0;L.msg='The answer is '+fmt(q.a)+':';renderStep();return}
+  wrongTry(v<q.a?'The number is a bit higher.':'The number is a bit lower.')
   const e2=$q('#qa');e2&&(e2.value=el.value)
  }else if(q.t==='e'){
   const B=L.board,bad=[]
@@ -372,8 +401,8 @@ function check(){
   q.dis.forEach(d=>{if(B.pl[d])bad.push(d)})
   if(!bad.length)return right(L.tries===0)
   B.bad=bad
-  if(L.tries>=2){q.rows.forEach(r=>B.pl[r[0]]=r[2]);q.dis.forEach(d=>delete B.pl[d]);B.bad=[];L.solved=true;L.msg='هذا القيد الصح:';play('retry2');renderStep();return}
-  wrongTry('الأحمر مو مكانه.')
+  if(L.tries>=2){q.rows.forEach(r=>B.pl[r[0]]=r[2]);q.dis.forEach(d=>delete B.pl[d]);B.bad=[];L.solved=true;L.msg='This is the correct entry:';renderStep();return}
+  wrongTry('The red ones are in the wrong column.')
  }
 }
 function chipTap(nm){
@@ -388,10 +417,11 @@ function dropTap(side){
  renderStep()
 }
 function next(){
- L.msg='';L.opts=null;L.sel=null;L.hintOn=false;L.board=null;L.tries=0;L.solved=false;L.s++;sfx('flip')
+ L.msg='';L.arOn=false;L.opts=null;L.sel=null;L.hintOn=false;L.board=null;L.tries=0;L.solved=false;L.s++;sfx('flip')
  stopVoice();renderStep()
 }
 function endView(stars){
+ if(L.drill!==undefined)return drillEnd()
  const {ch,i}=L,key=ch+'-'+i,prev=i<0?1:P.lessons[key],wasIsland=islandDone(ch)
  if(i>=0&&(!prev||prev.stars<stars)){P.lessons[key]={stars}}
  const bonus=prev?0:20
@@ -513,7 +543,8 @@ function back(){
  reader.close()
 }
 window.LK={shell:(...a)=>shell(...a),ic,sfx,confetti,banner,chime,award,P,savep,branches,branchEnd,noteOf,lesson:(...a)=>lesson(...a),island:(c)=>island(c),summary:(...a)=>summary(...a),esc,ar,fmt,shuffle,pick,ISLANDS,get view(){return view},set view(v){view=v},stopVoice,readAloud,ambient,HUE:()=>HUE,chNotes}
-window.LN={quiz,hint,reveal,sfx,summary,sfind:sumFind,rv:sumReveal,mark:sumMark,back,dive,island,lesson:(c,i)=>lesson(c,i),cmap,next,pick:pickOpt,check,chip:chipTap,drop:dropTap,say,cchip,slot,jump}
+window.studyPage=(ch,pg)=>{const a=branches(ch);let i=0;a.forEach((v,k)=>{if(v<=pg)i=k});document.querySelectorAll('dialog[open]').forEach(d=>{if(d!==reader)d.close()});if(!reader.open)reader.showModal();part(ch,i)}
+window.LN={quiz,hint,reveal,sfx,summary,sfind:sumFind,rv:sumReveal,mark:sumMark,back,dive,island,lesson:(c,i,k)=>lesson(c,i,k),part,drill,arx,cmap,next,pick:pickOpt,check,chip:chipTap,drop:dropTap,say,cchip,slot,jump}
 window.openBook=function(ch,pg=0,mode){
  try{walk=false;keys={};joy=[0,0]}catch{}
  if(!arguments.length)return world()

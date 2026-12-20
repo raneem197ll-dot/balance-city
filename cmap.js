@@ -46,7 +46,7 @@ function big(){
  const nodes=M.n.map(n=>{
   const hid=M.hide.includes(n[0]),got=C.fill[n[0]],p=pos[n[0]],cnt=by[n[3]].length,c=COL[n[3]%COL.length]
   const st='--c:'+c+';width:calc('+(100/cnt)+'% - 8px);max-width:124px;left:'+p[0]+'%;top:'+p[1]+'%'
-  if(hid&&!got)return '<button class="cn blank'+(C.sel==='slot:'+n[0]?' sel':'')+'" style="'+st+'" onclick="LN.cm.slot(\''+n[0]+'\')" aria-label="خانة فاضية"><b>?</b><small>Layer '+(n[3]+1)+'</small></button>'
+  if(hid&&!got)return '<button class="cn blank'+(C.sel==='slot:'+n[0]?' sel':'')+'" style="'+st+'" onclick="LN.cm.slot(\''+n[0]+'\')" aria-label="خانة فاضية"><b>?</b><small>tap, then pick a term</small></button>'
   return '<button class="cn'+(hid?' filled':'')+(cnt>=4?' tt':'')+(C.focus===n[0]?' fc':'')+'" style="'+st+'" onclick="LN.cm.node(\''+n[0]+'\')"><b dir="ltr">'+esc(n[2])+'</b></button>'
  }).join('')
  const bank=C.bank.filter(h=>!C.fill[h]).map(h=>{const n=M.n.find(x=>x[0]===h);return '<button class="chip'+(C.sel===h?' sel':'')+'" style="--c:'+COL[n[3]%COL.length]+'" onclick="LN.cm.chip(\''+h+'\')"><b dir="ltr">'+esc(n[2])+'</b></button>'}).join('')
@@ -56,7 +56,7 @@ function big(){
   const n=M.n.find(x=>x[0]===C.focus),[,en,txt,rule]=K.noteOf(n[4])
   pop='<div class="npop" style="--c:'+COL[n[3]%COL.length]+'"><button class="x" onclick="LN.cm.node(null)" aria-label="إغلاق">'+ic('close',16)+'</button><b dir="ltr">'+esc(n[2])+'</b><div class="formula" dir="ltr">'+rule+'</div><p>'+txt+'</p><div class="sa"><button class="ck" onclick="LN.cm.open('+n[4]+')">'+ic('book',16)+' افتحي درسها</button></div></div>'
  }
- return '<div class="cprog"><b>'+(done?'Practice complete':(total-left.length)+' / '+total+' filled')+'</b><div class="bar"><i style="width:'+((total-left.length)/total*100)+'%"></i></div></div>'+
+ return '<div class="cprog"><b dir="ltr">'+(done?'Practice complete':(total-left.length)+' / '+total+' filled')+'</b><div class="bar"><i style="width:'+((total-left.length)/total*100)+'%"></i></div></div>'+
   '<p class="muted pad">'+(done?'اضغطي أي فكرة وتفتح لك شرحها، أو افتحي Map.':'اختاري المصطلح من الأسفل وبعدين الخانة اللي تناسبه.')+'</p>'+
   '<div class="cmap" style="height:'+H+'px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+edges+'</svg>'+labs+nodes+'</div>'+pop+
   (done?'<div class="endbtns"><button class="go" onclick="LN.cm.tab(\'full\')">'+ic('map',18)+' كمّلي في Map</button></div>':'<div class="bank sticky">'+bank+'</div>')
