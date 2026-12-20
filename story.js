@@ -241,11 +241,11 @@ function dress(el){wardrobe[el.dataset.part]=el.dataset.shade;refreshLook()}
 function refreshLook(){
  let prior=state;state={...state,...wardrobe}
  try{portraitCanvas($('lookPreview'),-1,true)}finally{state=prior}
- $('lookName').textContent=wardrobe.name||'رنيم'
+ $('lookName').textContent=wardrobe.name||'إمبراطور'
  document.querySelectorAll('[data-part]').forEach(el=>{el.classList.toggle('picked',wardrobe[el.dataset.part]===el.dataset.shade);el.disabled=el.dataset.part==='hair'&&wardrobe.look==='scarf'})
  $('specs').classList.toggle('picked',wardrobe.glasses)
 }
-function applyLook(){wardrobe.name=$('name').value.trim()||'رنيم';Object.assign(state,wardrobe);wardrobe=null;save();closeModal();stats();$('player').textContent=state.name;speak()}
+function applyLook(){wardrobe.name=$('name').value.trim()||'إمبراطور';Object.assign(state,wardrobe);wardrobe=null;save();closeModal();stats();$('player').textContent=state.name;speak()}
 function workVoice(m){
  let who=speakerOf(m),info=actorInfo(who)
  return '<div dir="rtl" class="workVoice">'+portrait(who,45)+'<div><b>'+info.name+'</b><small>'+(m.final?info.job:chapterLine(m))+'</small></div></div>'
